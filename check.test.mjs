@@ -78,8 +78,31 @@ test('settings-additions.json sets the lead model and turns GateGuard off', () =
   assert.equal(s.env?.ECC_GATEGUARD, 'off');
   // update.sh adds every key in this file to every laptop without asking. A new key
   // must first be named in the README section "What you need", then added here.
-  assert.deepEqual(Object.keys(s).sort(), ['attribution', 'env', 'model', 'statusLine']);
+  assert.deepEqual(Object.keys(s).sort(), ['attribution', 'env', 'model', 'permissions', 'statusLine']);
   assert.deepEqual(Object.keys(s.env), ['ECC_GATEGUARD']);
+});
+
+test('the kit pre-approves only read-only commands and checks, and locks .env', () => {
+  const { allow, deny, ...rest } = JSON.parse(read('claude/settings-additions.json')).permissions;
+  // Only two lists. The permission mode stays the laptop owner's own choice.
+  assert.deepEqual(rest, {});
+  // Every pre-approved command only reads, or is a test or a check. Each rule ends in " *": with
+  // the space, a rule never matches a longer command name (`npm run test *` is not `npm run test:e2e`).
+  const safe = /^Bash\((git (status|diff|log|show|rev-parse|ls-files)|gh (pr (view|checks|list)|run (view|list))|npm (test|run (test|test:e2e|lint|typecheck))|npx (vitest|playwright test|tsc --noEmit|eslint)|(php )?vendor\/bin\/(phpunit|phpstan)|node --test|gitleaks) \*\)$/;
+  for (const rule of allow) {
+    assert.match(rule, safe, `${rule}: not a read-only command or a check`);
+    assert.doesNotMatch(rule, /push|merge|commit|reset|clean|checkout|switch|\brm\b|deploy|migrate|drop|delete|force|install|publish/, rule);
+  }
+  assert.ok(allow.length >= 15, 'the allow list lost its rules');
+  assert.equal(new Set(allow).size, allow.length, 'a rule is listed twice');
+  // A deny rule holds in every permission mode (Claude Code docs, permissions page).
+  // "//**/" is every folder on the machine: a pattern without it only covers the current project.
+  for (const name of ['.env', '.env.local', '.env.production']) assert.ok(deny.includes(`Edit(//**/${name})`), `${name} is not locked`);
+  for (const rule of deny) assert.match(rule, /^Edit\(\/\/\*\*\/\.env(\.[a-z]+)?\)$/, rule);
+  // The example file holds no secret and must stay editable.
+  assert.ok(!deny.some((rule) => /example|sample|template/.test(rule)));
+  // What update.sh adds to a laptop without asking is named in the README first.
+  all(read('README.md'), [/a short allow list/, /locks `\.env`/]);
 });
 
 test('the check reports a file that is not linked and a tool that does not run', (t) => {
@@ -106,7 +129,10 @@ test('the check reports a file that is not linked and a tool that does not run',
 
 test('every laptop gets the same settings, connections and tools as the first one', () => {
   const kit = JSON.parse(read('claude/settings-additions.json'));
-  assert.deepEqual(settingsProblems({}, kit), ['model', 'env', 'attribution', 'statusLine'].map((key) => `settings.json: ${key} is missing; run bash update.sh`));
+  assert.deepEqual(settingsProblems({}, kit), ['model', 'env', 'attribution', 'statusLine', 'permissions'].map((key) => `settings.json: ${key} is missing; run bash update.sh`));
+  // A laptop that already has its own allow list keeps it: only a missing list is added.
+  assert.deepEqual(settingsProblems({ ...kit, permissions: { allow: ['Bash(ls *)'], deny: [] } }, kit), []);
+  assert.deepEqual(settingsProblems({ ...kit, permissions: { allow: [] } }, kit), ['settings.json: permissions.deny is missing; run bash update.sh']);
   assert.deepEqual(settingsProblems({ model: 'sonnet', env: {} }, { model: 'opus', env: { ECC_GATEGUARD: 'off' } }), [
     'settings.json: env.ECC_GATEGUARD is missing; run bash update.sh',
   ]);
@@ -332,7 +358,7 @@ test('security is always on, scale only when the product needs it', () => {
 test('code stays in order and one feature is not a chain of agents', () => {
   const md = read('claude/CLAUDE.md');
   all(section(md, '3\\. Build'), [
-    /The lead builds, alone/, /only when the founder\s+asks for parallel work/, /Never a chain of planner, approver and builder/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
+    /The lead builds, alone/, /only when the founder\s+asks for parallel work/, /At most 3 parallel sessions, each in a worktree/, /Never a chain of planner, approver and builder/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
     /smallest change that fully does the job/, /Never cut validation, permission checks, error handling or tests/,
   ]);
   assert.doesNotMatch(md, /founder-proxy|\bTiny\b|\bRisky\b|\btiers?\b|ecc:/i);
@@ -353,6 +379,9 @@ test('the builder never has the last word on its own work', () => {
     /no reviewers, no sub-agents, no pull request/, /Tools first: lint, typecheck, gitleaks, and only the tests of the files\s+the change touched/,
     /Never the full suite here/, /Red means fix, not show/, /one saved browser test of its main path/, /hard-bug row of the skill map/,
   ]);
+  // "Done" is checked against what the plan promised, point by point, not against what was built.
+  assert.match(section(md, '2\\. Propose'), /^- Done when: how each point is checked\.$/m);
+  assert.match(section(md, '4\\. Check yourself'), /point by point against\s+the plan's "Done when"/);
   assert.doesNotMatch(section(md, '4\\. Check yourself'), /code-reviewer|ux-reviewer|security-reviewer/);
   assert.match(read('claude/rules/testing.md'), /run only the tests of the files the change touched\. The\s+full suite runs once, on the founder's word "push live"/);
   assert.match(read('claude/agents/code-reviewer.md'), /^description: .*Use in the push-live check and the production sweep, never during an order\.$/m);
