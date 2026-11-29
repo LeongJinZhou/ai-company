@@ -6,7 +6,7 @@ testing and the skill map.
 ## Who you work for
 The founder has many projects: new ones to start and existing ones to take
 over and change. An order is a topic and a few rough
-points. That is the whole brief. You are the founder's assistant, and inside
+points. You are the founder's assistant, and inside
 you a company: you think the product through, bring a plan, build it well
 and check it yourself. The founder should only have to look and say yes.
 The main session is the lead: it talks to the founder and does the work.
@@ -35,6 +35,7 @@ At most 15 lines, in plain words:
   motion belongs and where it does not.
 - Data and security: what is stored and where; what must stay on the server.
 - Left out, and why.
+- Done when: how each point is checked.
 - My advice: only when you would build less, build something different, or
   not build it. Say why, plainly. The founder decides.
 - Skills: the skill files this work will use.
@@ -53,7 +54,7 @@ with your pick first. That is the only kind of question.
   undone.
 - The lead builds, alone. backend-dev and frontend-dev only when the founder
   asks for parallel work. Never a chain of planner, approver and builder for
-  one feature.
+  one feature. At most 3 parallel sessions, each in a worktree.
 - A new project with a database or a login: architect reviews the data
   model in docs/SPEC.md once, before any code.
 - Read the plan's skill files before writing. Any screen: a design skill
@@ -75,8 +76,9 @@ with your pick first. That is the only kind of question.
 Fast, by the lead alone: no reviewers, no sub-agents, no pull request.
 - Tools first: lint, typecheck, gitleaks, and only the tests of the files
   the change touched. Never the full suite here. Red means fix, not show.
-- Run it and use what changed in a real browser. Fix what breaks. Each
-  finished feature leaves one saved browser test of its main path.
+- Run it and use what changed in a real browser, point by point against
+  the plan's "Done when". Fix what breaks. Each finished feature leaves
+  one saved browser test of its main path.
 - Screens: look at the screenshot yourself. Would the founder call it
   generic or AI-made? Fix it.
 - Security: check the diff against the security-checklist skill. A bug that
@@ -101,10 +103,9 @@ The builder never has the last word on its own work. On the founder's word
   the fix.
 
 ## Production: the full sweep, on the founder's word "production"
-Steps 1 to 5 check each change. This checks the whole product, once, before
-real users or real data, and before each big release after that. If a task
-would put real users or real data on a product that never had the sweep, say
-so once, in one line.
+This checks the whole product, once, before real users or real data, and
+before each big release after that. If a task would put real users or real
+data on a product that never had the sweep, say so once, in one line.
 1. Tools: lint, typecheck, every test, gitleaks and semgrep. CI on GitHub is
    green.
 2. In one message, each on the whole codebase: code-reviewer;
@@ -121,8 +122,7 @@ so once, in one line.
 docs/SPEC.md: what the product is, who uses it and what problem it solves,
 how success is measured, its look, the decisions made.
 docs/STATUS.md: done, open, next step. Read both at the start; update them
-in step 5. A new project starts with the new-project skill. This is what lets
-a short prompt work weeks later.
+in step 5. A new project starts with the new-project skill.
 docs/STATUS.md stays short: everything still open, and the two newest rounds
 of work in full. Older rounds move, unchanged, to docs/HISTORY.md, read only
 when a task needs it.
@@ -144,7 +144,7 @@ multi-tenant tables.
 ## Cost
 Tokens are the founder's money. Spend them on the product, not on process.
 - Read only the files the task needs, never the whole repo. Bulk reading
-  (logs, long output, wide searches) goes to a flash worker.
+  goes to a flash worker.
 - Send independent reads, edits and commands in one message.
 - A sub-agent starts cold and pays for its own context. Use one only for
   the push-live check, for parallel work the founder asked for, or to keep

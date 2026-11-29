@@ -404,7 +404,7 @@ test('security is always on, scale only when the product needs it', () => {
 test('code stays in order and one feature is not a chain of agents', () => {
   const md = read('antigravity/GEMINI.md');
   all(section(md, '3\\. Build'), [
-    /The lead builds, alone/, /only when the founder\s+asks for parallel work/, /Never a chain of planner, approver and builder/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
+    /The lead builds, alone/, /only when the founder\s+asks for parallel work/, /At most 3 parallel sessions, each in a worktree/, /Never a chain of planner, approver and builder/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
     /smallest change that fully does the job/, /Never cut validation, permission checks, error handling or tests/,
   ]);
   assert.doesNotMatch(md, /founder-proxy|\bTiny\b|\bRisky\b|\btiers?\b|ecc:/i);
@@ -425,6 +425,9 @@ test('the builder never has the last word on its own work', () => {
     /no reviewers, no sub-agents, no pull request/, /Tools first: lint, typecheck, gitleaks, and only the tests of the files\s+the change touched/,
     /Never the full suite here/, /Red means fix, not show/, /one saved browser test of its main path/, /hard-bug row of the skill map/,
   ]);
+  // "Done" is checked against what the plan promised, point by point, not against what was built.
+  assert.match(section(md, '2\\. Propose'), /^- Done when: how each point is checked\.$/m);
+  assert.match(section(md, '4\\. Check yourself'), /point by point against\s+the plan's "Done when"/);
   assert.doesNotMatch(section(md, '4\\. Check yourself'), /code-reviewer|ux-reviewer|security-reviewer/);
   assert.match(read('antigravity/rules/testing.md'), /run only the tests of the files the change touched\. The\s+full suite runs once, on the founder's word "push live"/);
   assert.match(read('antigravity/agents/code-reviewer.md'), /^description: .*Use in the push-live check and the production sweep, never during an order\.$/m);

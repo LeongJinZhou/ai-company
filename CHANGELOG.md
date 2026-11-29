@@ -4,6 +4,11 @@ All notable changes to this repo are listed here, in the Keep a Changelog format
 
 ## [Unreleased]
 
+### Added
+- The plan has a line "Done when: how each point is checked", and the lead checks the result against it point by point before it shows anything
+- At most 3 parallel sessions, each in a worktree. Measured on one laptop: about 25 sessions a day shared one test database and one cache, and three of the lessons are clashes between them
+- Not on this branch: the allow list and the `.env` lock that `main` adds to Claude Code's settings. Antigravity has its own permission settings, and none were checked for this
+
 ### Changed
 - An order is checked fast, by the lead alone: lint, typecheck, gitleaks, only the tests of the files the change touched, and a real browser. No reviewers, no sub-agents and no pull request during an order. The full check moved to one place, the new handbook section "Push live": on the founder's word "push live" every test runs and the reviewers read all that changed since the last one (code-reviewer; ux-reviewer for new screens; security-reviewer and security-researcher for risky changes). Why: measured on one laptop over 40 days, a model step took about 3 seconds on every day and every model, but once every change got the full check an order took about three times the model steps, and test runs grew from 0 to 9 hours a day
 - The lead commits, pushes and merges itself, on the founder's word. github-secretary is only for a release. The lead merges only when CI is green, and only the commit that was checked. backend-dev and frontend-dev only when the founder asks for parallel work
