@@ -86,23 +86,30 @@ test('the kit pre-approves only read-only commands and checks, and locks .env', 
   const { allow, deny, ...rest } = JSON.parse(read('claude/settings-additions.json')).permissions;
   // Only two lists. The permission mode stays the laptop owner's own choice.
   assert.deepEqual(rest, {});
-  // Every pre-approved command only reads, or is a test or a check. Each rule ends in " *": with
-  // the space, a rule never matches a longer command name (`npm run test *` is not `npm run test:e2e`).
-  const safe = /^Bash\((git (status|diff|log|show|rev-parse|ls-files)|gh (pr (view|checks|list)|run (view|list))|npm (test|run (test|test:e2e|lint|typecheck))|npx (vitest|playwright test|tsc --noEmit|eslint)|(php )?vendor\/bin\/(phpunit|phpstan)|node --test|gitleaks) \*\)$/;
+  // A pre-approved command skips the second check, so it must not be able to write a file.
+  // Only GitHub's read commands take arguments (" *"): they have no flag that writes.
+  const reads = /^Bash\(gh (pr (view|checks|list)|run (view|list)) \*\)$/;
+  // A check is one exact command with no wildcard. With arguments, a flag could write any file:
+  // `git diff --output=.env`, `eslint -o`, `phpunit --log-junit`, `vitest --outputFile`.
+  const checks = /^Bash\((npm (test|run (test|test:e2e|lint|typecheck))|npx tsc --noEmit|node --test|(php )?vendor\/bin\/(phpunit|phpstan analyse)|gitleaks (dir|git) \.)\)$/;
   for (const rule of allow) {
-    assert.match(rule, safe, `${rule}: not a read-only command or a check`);
+    assert.ok(reads.test(rule) || checks.test(rule), `${rule}: not a GitHub read command and not one exact check`);
     assert.doesNotMatch(rule, /push|merge|commit|reset|clean|checkout|switch|\brm\b|deploy|migrate|drop|delete|force|install|publish/, rule);
+    // Claude Code already lets read-only git through and looks at its arguments. A rule here would
+    // also approve the forms that write.
+    assert.doesNotMatch(rule, /^Bash\(git /, `${rule}: no git rule`);
   }
+  assert.ok(allow.filter((rule) => rule.includes('*')).every((rule) => reads.test(rule)), 'a check has a wildcard');
   assert.ok(allow.length >= 15, 'the allow list lost its rules');
   assert.equal(new Set(allow).size, allow.length, 'a rule is listed twice');
   // A deny rule holds in every permission mode (Claude Code docs, permissions page).
   // "//**/" is every folder on the machine: a pattern without it only covers the current project.
-  for (const name of ['.env', '.env.local', '.env.production']) assert.ok(deny.includes(`Edit(//**/${name})`), `${name} is not locked`);
+  for (const name of ['.env', '.env.local', '.env.production', '.env.staging']) assert.ok(deny.includes(`Edit(//**/${name})`), `${name} is not locked`);
   for (const rule of deny) assert.match(rule, /^Edit\(\/\/\*\*\/\.env(\.[a-z]+)?\)$/, rule);
   // The example file holds no secret and must stay editable.
   assert.ok(!deny.some((rule) => /example|sample|template/.test(rule)));
   // What update.sh adds to a laptop without asking is named in the README first.
-  all(read('README.md'), [/a short allow list/, /locks `\.env`/]);
+  all(read('README.md'), [/a short allow list/, /locks `\.env`/, /A program that a session runs can still write the file/]);
 });
 
 test('the check reports a file that is not linked and a tool that does not run', (t) => {
