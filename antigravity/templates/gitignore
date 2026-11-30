@@ -6,6 +6,7 @@ build/
 coverage/
 playwright-report/
 test-results/
+.layout-check/
 .env
 .env.*
 !.env.example

@@ -5,6 +5,9 @@ All notable changes to this repo are listed here, in the Keep a Changelog format
 ## [Unreleased]
 
 ### Added
+- A layout check, `antigravity/templates/layout-check.mjs`, that a project copies to `e2e/support/`. It measures the rendered screen at phone and laptop width and reports: a page that scrolls sideways, a part that sticks out of the screen or of its box, a covered button, cut-off text, a tap target under 24 px, an edge that misses its neighbours by 1 to 4 px, and a gap that differs from the others by 1 to 4 px. It saves a picture with every finding framed. `--tokens` lists new raw spacing values in the diff of a project that has spacing tokens. The file is the same as on `main`
+- `frontend-standards` has layout rules: spacing only from tokens, shared edges, one gap per kind, one gutter per width, nothing wider than the screen at 320px, no fixed size around text
+- The handbook's check step runs the layout check before the lead looks at the pictures
 - The plan has a line "Done when: how each point is checked", and the lead checks the result against it point by point before it shows anything
 - At most 3 parallel sessions, each in a worktree. Measured on one laptop: about 25 sessions a day shared one test database and one cache, and three of the lessons are clashes between them
 - Not on this branch: the allow list and the `.env` lock that `main` adds to Claude Code's settings. Antigravity has its own permission settings, and none were checked for this

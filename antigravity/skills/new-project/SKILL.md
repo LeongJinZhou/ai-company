@@ -11,6 +11,8 @@ description: Starts a new project for the founder - folder, git, private GitHub 
    gitignore -> .gitignore,
    pull_request_template.md -> .github/pull_request_template.md,
    README.md -> README.md. Create docs/.
+   layout-check.mjs -> e2e/support/layout-check.mjs when the product has
+   screens (frontend-standards says how it is used).
    ci.yml -> .github/workflows/ci.yml only if package-lock.json already
    exists (adopted project). Otherwise skip it: CI fails without a
    lockfile. Whoever scaffolds the project adds it then: the lead, or the
