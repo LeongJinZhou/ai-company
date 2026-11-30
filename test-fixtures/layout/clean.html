@@ -18,6 +18,11 @@
   .card { position: relative; }
   .card a { color: inherit; }
   .card a::after { content: ""; position: absolute; inset: 0; }
+  /* A picture wider than its frame, cut by the frame on purpose. */
+  .frame { overflow: hidden; border-radius: 12px; height: 4rem; }
+  .frame div { width: 1600px; height: 4rem; background: linear-gradient(90deg, #fecaca, #b91c1c); }
+  /* A closed side menu, parked off the screen. */
+  .drawer { position: absolute; top: 0; left: -320px; width: 300px; height: 200px; background: #fff; }
   input, button { font: inherit; min-height: 44px; border-radius: 8px; padding: 0 var(--space-3); }
   input { flex: 1; min-width: 0; border: 1px solid #a8a29e; background: #fff; }
   button { border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
@@ -26,6 +31,8 @@
 <body>
 <main>
   <h1>Events this week</h1>
+  <div class="frame"><div></div></div>
+  <nav class="drawer" aria-label="Side menu"><a href="#home">Home</a></nav>
   <p>Three events are open for check-in.</p>
   <ul class="list">
     <li class="card"><strong><a href="#welcome">Welcome talk</a></strong><span>Hall A, 9:00</span></li>

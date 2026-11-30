@@ -28,6 +28,12 @@ test('a page wider than the screen, and the part that makes it so', () => {
   assert.match(analyse(wide)[1].text, /part1: sticks out 541 px past the right edge of the screen/);
   // Inside a part that scrolls sideways on purpose (a wide table), nothing sticks out.
   assert.deepEqual(rules(page(375, [{ x: 16, y: 0, w: 900, h: 40, scrollsX: true }])), []);
+  // What a container cuts off is not seen: a wide picture inside a frame that hides its overflow.
+  assert.deepEqual(rules(page(375, [{ x: 16, y: 0, w: 900, h: 40, seenLeft: 16, seenRight: 359 }])), []);
+  // A part parked fully off the screen, such as a closed side menu, is hidden on purpose.
+  assert.deepEqual(rules(page(375, [{ x: -300, y: 0, w: 280, h: 600 }])), []);
+  // Partly off the left edge is a defect.
+  assert.match(analyse(page(375, [{ x: -12, y: 0, w: 200, h: 40 }]))[0].text, /sticks out 12 px past the left edge/);
   // Only the outermost part is reported, not everything inside it.
   const nested = page(375, [{ x: 0, y: 0, w: 500, h: 40 }, { x: 0, y: 0, w: 500, h: 20, parent: 0 }]);
   assert.deepEqual(rules(nested), ['sticks-out']);
@@ -137,6 +143,8 @@ test('the fixture pages in a real browser: clean has no defect, broken shows eve
     const phone = await run('broken.html', 375);
     const seen = new Set(phone.filter((f) => f.level === 'defect').map((f) => f.rule));
     for (const rule of ['sideways-scroll', 'sticks-out', 'covered', 'cut-text', 'small-target', 'near-miss-edge', 'uneven-gap']) assert.ok(seen.has(rule), `${rule} was not found on the broken page`);
+    // Text under a solid colour is covered, also when the colour's last channel is 0 (rgb(255, 255, 0)).
+    assert.ok(phone.some((f) => f.rule === 'covered' && /^p "Bring your student card/.test(f.text)), 'text under solid yellow was not reported');
     // The paragraph that is 3 px off is reported once; the list below it is not blamed for it.
     assert.equal(phone.filter((f) => /left edge/.test(f.text)).length, 1);
     // On a laptop the wide line fits its card again, and tap size is not checked.

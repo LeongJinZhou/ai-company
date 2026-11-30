@@ -25,14 +25,17 @@ export function collect() {
   const SKIP = new Set(['SCRIPT', 'STYLE', 'HEAD', 'META', 'LINK', 'TITLE', 'BR', 'WBR', 'OPTION', 'OPTGROUP', 'NOSCRIPT', 'TEMPLATE', 'SOURCE', 'TRACK']);
   const CONTROL = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch]';
   const label = (el) => {
-    const text = (el.getAttribute('aria-label') || el.innerText || el.value || el.getAttribute('placeholder') || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+    // textContent, not innerText: innerText lays the page out again for every part, which is slow on a big page.
+    const text = String(el.getAttribute('aria-label') || el.textContent || el.value || el.getAttribute('placeholder') || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 32);
     const id = el.id ? `#${el.id}` : '';
     const cls = !id && typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
     return `${el.tagName.toLowerCase()}${id}${cls}${text ? ` "${text}"` : ''}`;
   };
   const all = [];
   const index = new Map();
-  const walk = (el, parent, scrollsX, floating, inSvg) => {
+  // `clip` is the part of the page that the containers around `el` let through: a container that
+  // hides or scrolls its overflow cuts its content at its own edges, so what lies beyond is not seen.
+  const walk = (el, parent, scrollsX, floating, inSvg, clip) => {
     if (SKIP.has(el.tagName) || inSvg || all.length >= 5000) return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none') return;
@@ -52,22 +55,28 @@ export function collect() {
       all.push({
         i: me, parent, name: label(el), sig: el.tagName,
         x: rect.left + scrollX, y: rect.top + scrollY, w: rect.width, h: rect.height,
+        seenLeft: Math.max(rect.left, clip.left) + scrollX, seenRight: Math.min(rect.right, clip.right) + scrollX,
         flow: cs.position === 'static' || cs.position === 'relative', floats, scrollsX,
         control: el.matches(CONTROL), inline: cs.display === 'inline', text: hasText,
         painted: border || background, clipped: hasText && (clipsX || clipsY) ? (shortened ? 'shortened' : 'cut') : '', coveredBy: '',
       });
     }
     const scroller = scrollsX || ['auto', 'scroll'].includes(cs.overflowX);
-    for (const child of el.children) walk(child, me, scroller, floats, el.tagName === 'svg');
+    // The page itself does not count: `overflow-x: hidden` on the body hides a real overflow, it does not fix it.
+    const cuts = el !== document.body && cs.overflowX !== 'visible';
+    const inner = cuts ? { left: Math.max(clip.left, rect.left), right: Math.min(clip.right, rect.right) } : clip;
+    for (const child of el.children) walk(child, me, scroller, floats, el.tagName === 'svg', inner);
   };
-  walk(document.body, -1, false, false, false);
+  walk(document.body, -1, false, false, false, { left: -Infinity, right: Infinity });
   // Is something lying on top of a control or a piece of text? Ask the browser what is at its centre.
   const floatsOver = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const hides = (el) => {
     const cs = getComputedStyle(el);
-    const alpha = Number((cs.backgroundColor.match(/rgba?\([^)]*?(?:[,/]\s*([\d.]+%?))?\)$/) || [])[1] ?? 1);
-    const colour = cs.backgroundColor !== 'transparent' && !/rgba\(0, 0, 0, 0\)/.test(cs.backgroundColor) && alpha > 0.5;
-    return colour || cs.backgroundImage !== 'none' || ['IMG', 'VIDEO', 'CANVAS', 'IFRAME', 'PICTURE'].includes(el.tagName) || el.tagName.toLowerCase() === 'svg';
+    // "rgb(r, g, b)" has no alpha and is solid; "rgba(r, g, b, a)" and "... / a)" carry one.
+    const bg = cs.backgroundColor;
+    const part = bg.match(/^rgba\((?:[^,]+,){3}\s*([\d.]+)()\s*\)$/) || bg.match(/\/\s*([\d.]+)(%?)\s*\)$/);
+    const alpha = part ? Number(part[1]) / (part[2] ? 100 : 1) : bg === 'transparent' ? 0 : 1;
+    return alpha > 0.5 || cs.backgroundImage !== 'none' || ['IMG', 'VIDEO', 'CANVAS', 'IFRAME', 'PICTURE'].includes(el.tagName) || el.tagName.toLowerCase() === 'svg';
   };
   let asked = 0;
   for (const [el, i] of index) {
@@ -103,7 +112,11 @@ export function analyse(snapshot) {
   const sticksOut = new Set();
   for (const box of boxes) {
     if (box.scrollsX || box.floats) continue;
-    const right = box.x + box.w - width; const left = -box.x;
+    // Only the part that is seen counts: what a container cuts off does not stick out, and a part
+    // parked fully off the screen (a closed side menu) is hidden on purpose.
+    const seenLeft = box.seenLeft ?? box.x; const seenRight = box.seenRight ?? box.x + box.w;
+    if (seenRight <= 0 || seenLeft >= width || seenRight <= seenLeft) continue;
+    const right = seenRight - width; const left = -seenLeft;
     if (right > 1 || left > 1) {
       sticksOut.add(box.i);
       if (!sticksOut.has(box.parent)) add('sticks-out', 'defect', box, `sticks out ${px(Math.max(right, left))} past the ${right > left ? 'right' : 'left'} edge of the screen`);
