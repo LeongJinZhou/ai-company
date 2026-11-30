@@ -4,6 +4,9 @@ All notable changes to this repo are listed here, in the Keep a Changelog format
 
 ## [Unreleased]
 
+### Fixed
+- The layout check, after review: a field is never named by what was typed into it, so a password cannot reach a test report; a picture cropped by a frame that hides its overflow is no longer a defect; text cut by a fixed-height frame around it is found; a page that did not load is reported as not checked, not as clean; `2.0rem` is read as a raw spacing value; pictures of two addresses that differ only in their query no longer overwrite each other; scroll positions are put back after measuring. It now checks 320, 390 and 1280 px, because the layout rules name 320px. Started from `~/.claude/templates`, a linked folder, the shell form did nothing; it now starts there too
+
 ### Added
 - A layout check, `claude/templates/layout-check.mjs`, that a project copies to `e2e/support/`. It measures the rendered screen at phone and laptop width and reports: a page that scrolls sideways, a part that sticks out of the screen or of its box, a covered button, cut-off text, a tap target under 24 px, an edge that misses its neighbours by 1 to 4 px, and a gap that differs from the others by 1 to 4 px. It saves a picture with every finding framed. Use it in a browser test (`expect(await layoutProblems(page)).toEqual([])`) or from the shell (`node e2e/support/layout-check.mjs <url>`). `--tokens` lists new raw spacing values in the diff of a project that has spacing tokens. Why: on one project, of 60 sessions that built screens, 7 read a design skill first, 23 never looked at a picture of the result and 29 never tried a second width
 - `frontend-standards` has layout rules: spacing only from tokens, shared edges, one gap per kind, one gutter per width, nothing wider than the screen at 320px, no fixed size around text
