@@ -24,9 +24,15 @@ const EPS = 0.75; // below this the difference is sub-pixel rounding
 export function collect() {
   const SKIP = new Set(['SCRIPT', 'STYLE', 'HEAD', 'META', 'LINK', 'TITLE', 'BR', 'WBR', 'OPTION', 'OPTGROUP', 'NOSCRIPT', 'TEMPLATE', 'SOURCE', 'TRACK']);
   const CONTROL = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=link], [role=tab], [role=checkbox], [role=switch]';
+  const FIELD = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
   const label = (el) => {
+    // A part is named by what the page says about it, never by what was typed into it: what a
+    // person typed can be a password or their own data, and these names end up in test reports.
     // textContent, not innerText: innerText lays the page out again for every part, which is slow on a big page.
-    const text = String(el.getAttribute('aria-label') || el.textContent || el.value || el.getAttribute('placeholder') || el.getAttribute('alt') || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+    const said = FIELD.has(el.tagName)
+      ? el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('type')
+      : el.getAttribute('aria-label') || el.textContent || el.getAttribute('alt');
+    const text = String(said || '').trim().replace(/\s+/g, ' ').slice(0, 32);
     const id = el.id ? `#${el.id}` : '';
     const cls = !id && typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
     return `${el.tagName.toLowerCase()}${id}${cls}${text ? ` "${text}"` : ''}`;
@@ -35,7 +41,9 @@ export function collect() {
   const index = new Map();
   // `clip` is the part of the page that the containers around `el` let through: a container that
   // hides or scrolls its overflow cuts its content at its own edges, so what lies beyond is not seen.
-  const walk = (el, parent, scrollsX, floating, inSvg, clip) => {
+  // `frame` is the same for containers that hide their overflow for good (no scrolling): text that
+  // crosses its edge is cut off and cannot be reached.
+  const walk = (el, parent, scrollsX, floating, inSvg, clip, frame) => {
     if (SKIP.has(el.tagName) || inSvg || all.length >= 5000) return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none') return;
@@ -48,6 +56,9 @@ export function collect() {
       const clipsX = ['hidden', 'clip'].includes(cs.overflowX) && el.scrollWidth > el.clientWidth + 1;
       const clipsY = ['hidden', 'clip'].includes(cs.overflowY) && el.scrollHeight > el.clientHeight + 2;
       const shortened = cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none');
+      // Partly inside a frame and partly beyond it: cut. Fully outside is hidden on purpose (a closed panel, the next slide).
+      const inFrame = rect.right > frame.left && rect.left < frame.right && rect.bottom > frame.top && rect.top < frame.bottom;
+      const cutByFrame = hasText && inFrame && (rect.right > frame.right + 2 || rect.bottom > frame.bottom + 2 || rect.left < frame.left - 2 || rect.top < frame.top - 2);
       const border = ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none');
       const background = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent';
       me = all.length;
@@ -58,16 +69,21 @@ export function collect() {
         seenLeft: Math.max(rect.left, clip.left) + scrollX, seenRight: Math.min(rect.right, clip.right) + scrollX,
         flow: cs.position === 'static' || cs.position === 'relative', floats, scrollsX,
         control: el.matches(CONTROL), inline: cs.display === 'inline', text: hasText,
-        painted: border || background, clipped: hasText && (clipsX || clipsY) ? (shortened ? 'shortened' : 'cut') : '', coveredBy: '',
+        painted: border || background, clipped: cutByFrame ? 'cut' : hasText && (clipsX || clipsY) ? (shortened ? 'shortened' : 'cut') : '', coveredBy: '',
       });
     }
     const scroller = scrollsX || ['auto', 'scroll'].includes(cs.overflowX);
     // The page itself does not count: `overflow-x: hidden` on the body hides a real overflow, it does not fix it.
-    const cuts = el !== document.body && cs.overflowX !== 'visible';
-    const inner = cuts ? { left: Math.max(clip.left, rect.left), right: Math.min(clip.right, rect.right) } : clip;
-    for (const child of el.children) walk(child, me, scroller, floats, el.tagName === 'svg', inner);
+    const here = el !== document.body;
+    const inner = here && cs.overflowX !== 'visible' ? { left: Math.max(clip.left, rect.left), right: Math.min(clip.right, rect.right) } : clip;
+    const hidesX = here && ['hidden', 'clip'].includes(cs.overflowX); const hidesY = here && ['hidden', 'clip'].includes(cs.overflowY);
+    const within = hidesX || hidesY ? {
+      left: hidesX ? Math.max(frame.left, rect.left) : frame.left, right: hidesX ? Math.min(frame.right, rect.right) : frame.right,
+      top: hidesY ? Math.max(frame.top, rect.top) : frame.top, bottom: hidesY ? Math.min(frame.bottom, rect.bottom) : frame.bottom,
+    } : frame;
+    for (const child of el.children) walk(child, me, scroller, floats, el.tagName === 'svg', inner, within);
   };
-  walk(document.body, -1, false, false, false, { left: -Infinity, right: Infinity });
+  walk(document.body, -1, false, false, false, { left: -Infinity, right: Infinity }, { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity });
   // Is something lying on top of a control or a piece of text? Ask the browser what is at its centre.
   const floatsOver = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const p = getComputedStyle(e).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
   const hides = (el) => {
@@ -78,11 +94,17 @@ export function collect() {
     const alpha = part ? Number(part[1]) / (part[2] ? 100 : 1) : bg === 'transparent' ? 0 : 1;
     return alpha > 0.5 || cs.backgroundImage !== 'none' || ['IMG', 'VIDEO', 'CANVAS', 'IFRAME', 'PICTURE'].includes(el.tagName) || el.tagName.toLowerCase() === 'svg';
   };
+  // Asking moves the page and every scrolling panel around a part. Remember where each was and put
+  // it back, so a picture taken afterwards shows what was measured.
+  const start = [scrollX, scrollY];
+  const moved = new Map();
+  const remember = (el) => { for (let e = el.parentElement; e; e = e.parentElement) if (!moved.has(e)) moved.set(e, [e.scrollLeft, e.scrollTop]); };
   let asked = 0;
   for (const [el, i] of index) {
     const box = all[i];
     if (!(box.control || box.text) || box.floats || asked >= 800) continue;
     asked++;
+    remember(el);
     el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
     const r = el.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -92,7 +114,8 @@ export function collect() {
     // top hides it: a whole card that is one see-through link lies over its own text on purpose.
     if (box.control || hides(top)) box.coveredBy = label(top);
   }
-  scrollTo(0, 0);
+  for (const [el, [left, top]] of moved) { el.scrollLeft = left; el.scrollTop = top; }
+  scrollTo(start[0], start[1]);
   return { width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, boxes: all };
 }
 
@@ -218,7 +241,8 @@ export async function outline(page, snapshot, found) {
 
 // Spacing written as a raw number in a line of the diff, in a project that has spacing tokens.
 // `diff` is the output of `git diff -U0`. Returns [{ file, line, text }].
-const SCREEN_FILE = /\.(css|scss|sass|less|vue|svelte)$/i;
+const SCREEN_TYPES = ['css', 'scss', 'sass', 'less', 'vue', 'svelte'];
+const SCREEN_FILE = new RegExp(`\\.(${SCREEN_TYPES.join('|')})$`, 'i');
 const SPACING = /(?:^|[;{\s])((?:margin|padding|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-[a-z]+)*)\s*:\s*([^;{}]+)/gi;
 export function rawSpacing(diff) {
   const out = [];
@@ -254,8 +278,21 @@ async function checkPages(urls, { out, storage }) {
     for (const width of WIDTHS) {
       const context = await browser.newContext({ viewport: { width, height: width < 500 ? 812 : 800 }, ...(storage ? { storageState: storage } : {}) });
       const page = await context.newPage();
-      await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => page.waitForLoadState('load'));
-      const snapshot = await page.evaluate(collect);
+      // A screen that did not load is not a clean screen: an error page has no layout defects either.
+      let failed = '';
+      try {
+        const response = await page.goto(url, { waitUntil: 'load', timeout: 45000 });
+        if (response && response.status() >= 400) failed = `the server answered HTTP ${response.status()}`;
+        await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+      } catch (error) { failed = String(error.message).split('\n')[0]; }
+      const snapshot = failed ? null : await page.evaluate(collect);
+      if (snapshot && snapshot.boxes.length === 0) failed = 'the page shows nothing';
+      if (failed) {
+        defects++;
+        console.log(`\n${url} at ${width} px: NOT CHECKED, ${failed}`);
+        await context.close();
+        continue;
+      }
       const found = analyse(snapshot);
       const bad = found.filter((f) => f.level === 'defect');
       defects += bad.length;
@@ -273,7 +310,7 @@ async function checkPages(urls, { out, storage }) {
 
 function checkTokens(base) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const styles = git('ls-files', '*.css', '*.scss').split(/\r?\n/).filter(Boolean);
+  const styles = git('ls-files', ...SCREEN_TYPES.map((type) => `*.${type}`)).split(/\r?\n/).filter(Boolean);
   if (!styles.some((file) => existsSync(file) && hasSpacingTokens(readFileSync(file, 'utf8')))) {
     console.log('layout check: this project defines no spacing tokens (--space-*), so raw spacing is not checked.');
     return 0;

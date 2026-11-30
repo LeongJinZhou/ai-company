@@ -24,6 +24,9 @@
   .search { height: 37px; border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
   /* cut-text: one line, fixed width, the rest hidden without "..." */
   .cut { width: 150px; white-space: nowrap; overflow: hidden; margin: 0 0 16px; }
+  /* cut-text: a frame of fixed height hides the second line of the paragraph inside it */
+  .squeeze { height: 24px; overflow: hidden; margin-bottom: 16px; }
+  .squeeze p { margin: 0; }
   /* small-target: 16 px is below the 24 px minimum */
   .tiny { width: 16px; height: 16px; padding: 0; border: 1px solid #44403c; background: #fff; }
   /* covered: a badge lies on top of the middle of the button */
@@ -52,6 +55,7 @@
     <button type="button" class="search">Search</button>
   </form>
   <p class="cut">This sentence is far too long for the space it was given.</p>
+  <div class="squeeze"><p>First line of a notice.<br>Second line that the frame hides.</p></div>
   <button type="button" class="tiny" aria-label="Close"></button>
   <div class="stack"><button type="button">Check in</button><div class="badge"></div></div>
   <div class="note"><p>Bring your student card.</p><span></span></div>
