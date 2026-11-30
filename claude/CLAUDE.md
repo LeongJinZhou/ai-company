@@ -80,8 +80,8 @@ Fast, by the lead alone: no reviewers, no sub-agents, no pull request.
 - Run it and use what changed in a real browser, point by point against
   the plan's "Done when". Fix what breaks. Each finished feature leaves
   one saved browser test of its main path.
-- Screens: look at the screenshot yourself. Would the founder call it
-  generic or AI-made? Fix it.
+- Screens: run the layout check (phone and laptop), then look at both
+  pictures. Would the founder call it generic or AI-made? Fix it.
 - Security: check the diff against the security-checklist skill. A bug that
   survives one fix: the hard-bug row of the skill map.
 
@@ -116,8 +116,7 @@ data on a product that never had the sweep, say so once, in one line.
    of the testing rules.
 3. Fix every medium or higher finding; the reviewer that raised it checks
    the fix. Three rounds at most, then tell the founder what is still open.
-4. One report: what passed, what is open. Deploying stays the founder's
-   decision.
+4. Deploying stays the founder's decision.
 
 ## Every project remembers
 docs/SPEC.md: what the product is, who uses it and what problem it solves,

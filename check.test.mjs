@@ -386,6 +386,16 @@ test('the builder never has the last word on its own work', () => {
     /no reviewers, no sub-agents, no pull request/, /Tools first: lint, typecheck, gitleaks, and only the tests of the files\s+the change touched/,
     /Never the full suite here/, /Red means fix, not show/, /one saved browser test of its main path/, /hard-bug row of the skill map/,
   ]);
+  // A screen is measured before it is shown: 23 of 60 screen sessions on one project never looked at
+  // what they had built, and the founder had to ask for alignment again and again.
+  assert.match(section(md, '4\\. Check yourself'), /Screens: run the layout check \(phone and laptop\), then look at both\s+pictures/);
+  all(read('claude/skills/frontend-standards/SKILL.md'), [
+    /^Layout$/m, /Spacing only from the project's spacing tokens, never a raw number/, /share a left edge/, /One gap between parts of the same kind/,
+    /`~\/\.claude\/templates\/layout-check\.mjs`/, /expect\(await layoutProblems\(page\)\)\.toEqual\(\[\]\)/, /The check finds slips, not taste/,
+  ]);
+  assert.ok(existsSync(here('claude/templates/layout-check.mjs')), 'the layout check is not in the templates');
+  assert.match(read('claude/skills/new-project/SKILL.md'), /layout-check\.mjs -> e2e\/support\/layout-check\.mjs/);
+  assert.match(read('claude/templates/gitignore'), /^\.layout-check\/$/m);
   // "Done" is checked against what the plan promised, point by point, not against what was built.
   assert.match(section(md, '2\\. Propose'), /^- Done when: how each point is checked\.$/m);
   assert.match(section(md, '4\\. Check yourself'), /point by point against\s+the plan's "Done when"/);

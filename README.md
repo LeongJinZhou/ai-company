@@ -54,7 +54,7 @@ The founder is not interviewed: no rounds of questions. The lead fills the gaps 
 | `claude/rules/` | Always-on rules: security, testing and the skill map. Every file here loads into every session, so nothing else goes in |
 | `claude/agents/` | 13 staff agents |
 | `claude/skills/` | 8 company skills: new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed) |
-| `claude/templates/` | 5 project templates |
+| `claude/templates/` | 5 project templates, and the layout check a project copies in: it measures a screen at phone and laptop width and frames what is out of line |
 | `claude/git-hooks/` | 2 git hooks: commit-msg, pre-commit |
 | `plugins.txt` | Every plugin, and whether it is on or off |
 | `refs.txt` | 4 reference repos kept in `~/.claude/vendor` |
