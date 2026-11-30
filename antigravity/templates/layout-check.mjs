@@ -11,12 +11,13 @@
 // defects outlined, and exits 1 when it found a defect. A clean result does not prove the screen
 // looks good: it only proves these mechanical faults are absent. Look at the pictures too.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-export const WIDTHS = [375, 1280];
+// The narrowest phone the layout rules name, a common phone, and a laptop.
+export const WIDTHS = [320, 390, 1280];
 const NEAR = 4; // edges up to this many px apart are a near miss; more is taken as meant
 const EPS = 0.75; // below this the difference is sub-pixel rounding
 
@@ -68,6 +69,7 @@ export function collect() {
         x: rect.left + scrollX, y: rect.top + scrollY, w: rect.width, h: rect.height,
         seenLeft: Math.max(rect.left, clip.left) + scrollX, seenRight: Math.min(rect.right, clip.right) + scrollX,
         flow: cs.position === 'static' || cs.position === 'relative', floats, scrollsX,
+        hidesX: cs.overflowX !== 'visible', hidesY: cs.overflowY !== 'visible',
         control: el.matches(CONTROL), inline: cs.display === 'inline', text: hasText,
         painted: border || background, clipped: cutByFrame ? 'cut' : hasText && (clipsX || clipsY) ? (shortened ? 'shortened' : 'cut') : '', coveredBy: '',
       });
@@ -149,7 +151,11 @@ export function analyse(snapshot) {
   for (const box of boxes) {
     const parent = boxes[box.parent];
     if (!parent || !parent.painted || !box.flow || box.scrollsX || sticksOut.has(box.i)) continue;
-    const over = Math.max(box.x + box.w - (parent.x + parent.w), parent.x - box.x, box.y + box.h - (parent.y + parent.h));
+    // A box that hides or scrolls its overflow crops what is inside on purpose (a wide picture in
+    // a frame): nothing escapes it, so nothing sticks out in that direction.
+    const sideways = parent.hidesX ? 0 : Math.max(box.x + box.w - (parent.x + parent.w), parent.x - box.x);
+    const down = parent.hidesY ? 0 : box.y + box.h - (parent.y + parent.h);
+    const over = Math.max(sideways, down);
     if (over > 2) { outOfBox.add(box.i); if (!outOfBox.has(box.parent)) add('out-of-box', 'defect', box, `sticks out ${px(over)} beyond its box (${parent.name})`); }
   }
   for (const box of boxes) {
@@ -255,8 +261,12 @@ export function rawSpacing(diff) {
     const text = row.slice(1);
     if (SCREEN_FILE.test(file) && !/^\s*--[\w-]+\s*:/.test(text)) {
       for (const [, property, value] of text.matchAll(SPACING)) {
-        const plain = value.replace(/var\([^)]*\)/g, '').replace(/\b0(?:px|rem|em)?\b/g, '').replace(/\b1px\b/g, '');
-        if (/\d*\.?\d+(?:px|rem|em)\b/.test(plain)) out.push({ file, line, text: `${property}: ${value.trim()}` });
+        // Each length is read whole, so "2.0rem" is 2 and not "2." plus a zero. Zero and a 1px hairline are no spacing choice.
+        const raw = value.replace(/var\([^)]*\)/g, ' ').split(/[\s,()+*/]+/).some((part) => {
+          const length = part.match(/^-?(\d*\.?\d+)(px|rem|em)$/);
+          return length && Number(length[1]) !== 0 && !(Number(length[1]) === 1 && length[2] === 'px');
+        });
+        if (raw) out.push({ file, line, text: `${property}: ${value.trim()}` });
       }
     }
     line++;
@@ -274,7 +284,7 @@ async function checkPages(urls, { out, storage }) {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   let defects = 0;
-  for (const url of urls) {
+  for (const [at, url] of urls.entries()) {
     for (const width of WIDTHS) {
       const context = await browser.newContext({ viewport: { width, height: width < 500 ? 812 : 800 }, ...(storage ? { storageState: storage } : {}) });
       const page = await context.newPage();
@@ -297,7 +307,8 @@ async function checkPages(urls, { out, storage }) {
       const bad = found.filter((f) => f.level === 'defect');
       defects += bad.length;
       await outline(page, snapshot, found);
-      const name = `${url.replace(/^[a-z]+:\/+/i, '').replace(/[?#].*$/, '').replace(/[^\w.-]+/g, '_').slice(-60)}-${width}.png`;
+      // The number keeps two addresses apart that differ only in their query or their end.
+      const name = `${at + 1}-${url.replace(/^[a-z]+:\/+/i, '').replace(/[^\w.-]+/g, '_').slice(-60)}-${width}.png`;
       await page.screenshot({ path: join(out, name), fullPage: true });
       console.log(`\n${url} at ${width} px: ${bad.length} defects, ${found.length - bad.length} notes  ->  ${join(out, name)}`);
       for (const f of found) console.log(`  ${f.level}: ${f.text}`);
@@ -321,7 +332,13 @@ function checkTokens(base) {
   return found.length ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+// Was this file started from the shell? Both paths are followed to the real file first: started
+// through a linked folder, the two differ, and the file would end without doing anything.
+export function startedDirectly(script, moduleUrl) {
+  try { return Boolean(script) && realpathSync(script) === realpathSync(fileURLToPath(moduleUrl)); } catch { return false; }
+}
+
+if (startedDirectly(process.argv[1], import.meta.url)) {
   const args = process.argv.slice(2);
   const option = (name, fallback) => { const at = args.indexOf(name); if (at < 0) return fallback; const [, value] = args.splice(at, 2); return value; };
   if (args[0] === '--tokens') process.exit(checkTokens(args[1] || 'HEAD'));

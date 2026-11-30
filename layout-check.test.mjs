@@ -8,12 +8,12 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { analyse, collect, hasSpacingTokens, rawSpacing, WIDTHS } from './antigravity/templates/layout-check.mjs';
+import { analyse, collect, hasSpacingTokens, rawSpacing, startedDirectly, WIDTHS } from './antigravity/templates/layout-check.mjs';
 
 // A page of parts: each part is { x, y, w, h } plus what the rule under test needs.
 const page = (width, parts, scrollWidth = width) => ({
   width, scrollWidth,
-  boxes: parts.map((part, i) => ({ i, parent: -1, name: `part${i}`, sig: 'DIV', flow: true, floats: false, scrollsX: false, control: false, inline: false, text: false, painted: false, clipped: '', coveredBy: '', ...part })),
+  boxes: parts.map((part, i) => ({ i, parent: -1, name: `part${i}`, sig: 'DIV', flow: true, floats: false, scrollsX: false, hidesX: false, hidesY: false, control: false, inline: false, text: false, painted: false, clipped: '', coveredBy: '', ...part })),
 });
 const rules = (snapshot, level = 'defect') => analyse(snapshot).filter((f) => f.level === level).map((f) => f.rule);
 
@@ -43,6 +43,11 @@ test('a part that sticks out of the box around it', () => {
   const card = { x: 16, y: 0, w: 200, h: 80, painted: true };
   assert.deepEqual(rules(page(1280, [card, { x: 32, y: 16, w: 240, h: 20, parent: 0 }])), ['out-of-box']);
   assert.deepEqual(rules(page(1280, [card, { x: 32, y: 16, w: 160, h: 20, parent: 0 }])), []);
+  // A frame that hides its overflow crops a wide picture on purpose: nothing escapes it.
+  assert.deepEqual(rules(page(1280, [{ ...card, hidesX: true }, { x: 16, y: 0, w: 1600, h: 80, parent: 0, seenLeft: 16, seenRight: 216 }])), []);
+  assert.deepEqual(rules(page(1280, [{ ...card, hidesY: true }, { x: 32, y: 16, w: 160, h: 200, parent: 0 }])), []);
+  // Hiding one direction does not excuse the other.
+  assert.deepEqual(rules(page(1280, [{ ...card, hidesX: true }, { x: 32, y: 16, w: 160, h: 200, parent: 0 }])), ['out-of-box']);
   // A badge placed on a corner on purpose is not in the normal flow.
   assert.deepEqual(rules(page(1280, [card, { x: 200, y: -8, w: 24, h: 24, parent: 0, flow: false }])), []);
 });
@@ -121,8 +126,22 @@ test('new spacing values that bypass the spacing tokens', () => {
     { file: 'web/src/card.css', line: 15, text: 'margin-top: calc(var(--space-2) + 3px)' },
     { file: 'web/src/card.css', line: 47, text: 'left: 5px' },
   ]);
+  // A length is read whole: 2.0rem is 2, not "2." and a zero. Zero in any spelling is no spacing choice.
+  const decimals = ['+++ b/a.css', '@@ -1,0 +1,5 @@', '+ padding: 2.0rem;', '+ margin: 0.0rem;', '+ gap: 0px 0;', '+ top: .5em;', '+ left: -4px;'].join('\n');
+  assert.deepEqual(rawSpacing(decimals).map((f) => f.text), ['padding: 2.0rem', 'top: .5em', 'left: -4px']);
   assert.equal(hasSpacingTokens(':root { --space-1: 0.25rem; }'), true);
   assert.equal(hasSpacingTokens(':root { --brand: #b91c1c; }'), false);
+});
+
+test('the shell form starts through a linked folder, and checks the narrowest phone', () => {
+  // ~/.gemini/config/templates is a link into the kit. Started from there, the script path and the
+  // module path differ until both are followed to the real file.
+  const file = join(import.meta.dirname, 'antigravity', 'templates', 'layout-check.mjs');
+  assert.equal(startedDirectly(file, pathToFileURL(file).href), true);
+  assert.equal(startedDirectly(join(import.meta.dirname, 'check.mjs'), pathToFileURL(file).href), false);
+  assert.equal(startedDirectly(undefined, pathToFileURL(file).href), false);
+  // The layout rules say nothing may be wider than the screen at 320px, so that width is checked.
+  assert.deepEqual(WIDTHS, [320, 390, 1280]);
 });
 
 test('a part is never named by what was typed into it', () => {

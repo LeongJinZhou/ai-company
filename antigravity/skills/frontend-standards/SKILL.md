@@ -17,7 +17,8 @@ Layout
 - Spacing only from the project's spacing tokens, never a raw number. A
   project with no tokens gets a scale first (0.25rem steps), then screens.
 - Parts in one column share a left edge; boxes in one column also a right
-  edge. Parts in one row share a height, or a centre line.
+  edge. Parts in one row share a height: a field and its button are the
+  same height. Parts of clearly different size share a centre line.
 - One gap between parts of the same kind. Use `gap` on the container, not a
   margin on each child. A bigger gap means a new group, never an accident.
 - One page gutter per screen width, the same on every screen.

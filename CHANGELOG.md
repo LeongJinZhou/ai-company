@@ -4,6 +4,9 @@ All notable changes to this repo are listed here, in the Keep a Changelog format
 
 ## [Unreleased]
 
+### Fixed
+- The layout check, after review: a field is never named by what was typed into it, so a password cannot reach a test report; a picture cropped by a frame that hides its overflow is no longer a defect; text cut by a fixed-height frame around it is found; a page that did not load is reported as not checked, not as clean; `2.0rem` is read as a raw spacing value; pictures of two addresses that differ only in their query no longer overwrite each other; scroll positions are put back after measuring. It now checks 320, 390 and 1280 px, because the layout rules name 320px. Started from the linked templates folder, the shell form did nothing; it now starts there too
+
 ### Added
 - A layout check, `antigravity/templates/layout-check.mjs`, that a project copies to `e2e/support/`. It measures the rendered screen at phone and laptop width and reports: a page that scrolls sideways, a part that sticks out of the screen or of its box, a covered button, cut-off text, a tap target under 24 px, an edge that misses its neighbours by 1 to 4 px, and a gap that differs from the others by 1 to 4 px. It saves a picture with every finding framed. `--tokens` lists new raw spacing values in the diff of a project that has spacing tokens. The file is the same as on `main`
 - `frontend-standards` has layout rules: spacing only from tokens, shared edges, one gap per kind, one gutter per width, nothing wider than the screen at 320px, no fixed size around text
