@@ -125,6 +125,11 @@ test('new spacing values that bypass the spacing tokens', () => {
   assert.equal(hasSpacingTokens(':root { --brand: #b91c1c; }'), false);
 });
 
+test('a part is never named by what was typed into it', () => {
+  // The names of parts end up in test reports. What a person typed can be a password or their own data.
+  assert.doesNotMatch(collect.toString(), /\.value\b/);
+});
+
 const from = process.env.LAYOUT_CHECK_PLAYWRIGHT_FROM;
 const playwright = from && existsSync(join(from, 'node_modules', '@playwright', 'test'));
 test('the fixture pages in a real browser: clean has no defect, broken shows every rule', { skip: !playwright && 'no Playwright here: set LAYOUT_CHECK_PLAYWRIGHT_FROM to a project that has @playwright/test' }, async () => {
@@ -135,9 +140,14 @@ test('the fixture pages in a real browser: clean has no defect, broken shows eve
       const context = await browser.newContext({ viewport: { width, height: 800 } });
       const tab = await context.newPage();
       await tab.goto(pathToFileURL(join(import.meta.dirname, 'test-fixtures', 'layout', file)).href);
-      const found = analyse(await tab.evaluate(collect));
+      await tab.fill('input', 'typed-secret-9431');
+      await tab.evaluate(() => scrollTo(0, 120));
+      const snapshot = await tab.evaluate(collect);
+      // What was typed into a field is not in any name, and the page is back where it was.
+      assert.ok(!JSON.stringify(snapshot).includes('typed-secret-9431'), 'a typed value is in the names');
+      assert.equal(await tab.evaluate(() => scrollY), Math.min(120, await tab.evaluate(() => document.documentElement.scrollHeight - innerHeight)));
       await context.close();
-      return found;
+      return analyse(snapshot);
     };
     for (const width of WIDTHS) assert.deepEqual(await run('clean.html', width), [], `clean page at ${width} px`);
     const phone = await run('broken.html', 375);
@@ -145,6 +155,8 @@ test('the fixture pages in a real browser: clean has no defect, broken shows eve
     for (const rule of ['sideways-scroll', 'sticks-out', 'covered', 'cut-text', 'small-target', 'near-miss-edge', 'uneven-gap']) assert.ok(seen.has(rule), `${rule} was not found on the broken page`);
     // Text under a solid colour is covered, also when the colour's last channel is 0 (rgb(255, 255, 0)).
     assert.ok(phone.some((f) => f.rule === 'covered' && /^p "Bring your student card/.test(f.text)), 'text under solid yellow was not reported');
+    // A paragraph whose second line is hidden by the fixed-height frame around it.
+    assert.ok(phone.some((f) => f.rule === 'cut-text' && /^p "First line of a notice/.test(f.text)), 'text cut by the frame around it was not reported');
     // The paragraph that is 3 px off is reported once; the list below it is not blamed for it.
     assert.equal(phone.filter((f) => /left edge/.test(f.text)).length, 1);
     // On a laptop the wide line fits its card again, and tap size is not checked.
