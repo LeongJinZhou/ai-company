@@ -30,6 +30,10 @@
   .stack { position: relative; margin-bottom: 16px; }
   .stack button { height: 44px; width: 200px; border: 1px solid #44403c; background: #fff; }
   .badge { position: absolute; left: 40px; top: 6px; width: 120px; height: 32px; background: #fde68a; }
+  /* covered: solid yellow, rgb(255, 255, 0), lies over a line of text */
+  .note { position: relative; margin: 0 0 16px; }
+  .note p { margin: 0; }
+  .note span { position: absolute; inset: 0; background: #ffff00; }
   /* sticks-out and sideways-scroll: wider than any phone */
   .banner { width: 900px; background: #e7e5e4; padding: 8px; }
 </style>
@@ -50,6 +54,7 @@
   <p class="cut">This sentence is far too long for the space it was given.</p>
   <button type="button" class="tiny" aria-label="Close"></button>
   <div class="stack"><button type="button">Check in</button><div class="badge"></div></div>
+  <div class="note"><p>Bring your student card.</p><span></span></div>
   <div class="banner">A banner with a fixed width.</div>
 </main>
 </body>
