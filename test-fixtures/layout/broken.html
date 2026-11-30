@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout check fixture: broken on purpose</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c1917; background: #fafaf9; }
+  main { max-width: 40rem; margin: 0 auto; padding: 24px 16px; }
+  h1 { margin: 0 0 16px; font-size: 1.5rem; }
+  /* near-miss-edge: this paragraph starts 3 px to the right of the heading above it */
+  .intro { margin: 0 0 16px 3px; }
+  .list { margin: 0 0 16px; padding: 0; list-style: none; }
+  .card { background: #fff; border: 1px solid #d6d3d1; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  /* uneven-gap: 15 px under the first card, 12 px under the others */
+  .card.first { margin-bottom: 15px; }
+  /* out-of-box: a fixed width that is wider than the card around it on a phone */
+  .card .wide { display: block; width: 420px; background: #fee2e2; }
+  .row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+  input, button { font: inherit; border-radius: 8px; padding: 0 12px; }
+  input { flex: 1; min-width: 0; height: 40px; border: 1px solid #a8a29e; background: #fff; }
+  /* near-miss-edge: 37 px beside a 40 px field */
+  .search { height: 37px; border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
+  /* cut-text: one line, fixed width, the rest hidden without "..." */
+  .cut { width: 150px; white-space: nowrap; overflow: hidden; margin: 0 0 16px; }
+  /* cut-text: a frame of fixed height hides the second line of the paragraph inside it */
+  .squeeze { height: 24px; overflow: hidden; margin-bottom: 16px; }
+  .squeeze p { margin: 0; }
+  /* small-target: 16 px is below the 24 px minimum */
+  .tiny { width: 16px; height: 16px; padding: 0; border: 1px solid #44403c; background: #fff; }
+  /* covered: a badge lies on top of the middle of the button */
+  .stack { position: relative; margin-bottom: 16px; }
+  .stack button { height: 44px; width: 200px; border: 1px solid #44403c; background: #fff; }
+  .badge { position: absolute; left: 40px; top: 6px; width: 120px; height: 32px; background: #fde68a; }
+  /* covered: solid yellow, rgb(255, 255, 0), lies over a line of text */
+  .note { position: relative; margin: 0 0 16px; }
+  .note p { margin: 0; }
+  .note span { position: absolute; inset: 0; background: #ffff00; }
+  /* sticks-out and sideways-scroll: wider than any phone */
+  .banner { width: 900px; background: #e7e5e4; padding: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Events this week</h1>
+  <p class="intro">Three events are open for check-in.</p>
+  <ul class="list">
+    <li class="card first"><strong>Welcome talk</strong></li>
+    <li class="card"><strong>Campus tour</strong><span class="wide">Main gate, 11:00, bring your student card</span></li>
+    <li class="card"><strong>Club fair</strong></li>
+  </ul>
+  <form class="row">
+    <input aria-label="Find an event" placeholder="Find an event">
+    <button type="button" class="search">Search</button>
+  </form>
+  <p class="cut">This sentence is far too long for the space it was given.</p>
+  <div class="squeeze"><p>First line of a notice.<br>Second line that the frame hides.</p></div>
+  <button type="button" class="tiny" aria-label="Close"></button>
+  <div class="stack"><button type="button">Check in</button><div class="badge"></div></div>
+  <div class="note"><p>Bring your student card.</p><span></span></div>
+  <div class="banner">A banner with a fixed width.</div>
+</main>
+</body>
+</html>

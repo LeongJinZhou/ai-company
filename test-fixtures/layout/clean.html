@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layout check fixture: clean</title>
+<style>
+  :root { --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c1917; background: #fafaf9; }
+  main { max-width: 40rem; margin: 0 auto; padding: var(--space-5) var(--space-4); display: grid; gap: var(--space-4); }
+  h1 { margin: 0; font-size: 1.5rem; }
+  p { margin: 0; }
+  .card { background: #fff; border: 1px solid #d6d3d1; border-radius: 12px; padding: var(--space-4); display: grid; gap: var(--space-3); }
+  .list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+  .row { display: flex; gap: var(--space-3); align-items: stretch; }
+  /* A whole card that is one link: the see-through link lies over the card's text on purpose. */
+  .card { position: relative; }
+  .card a { color: inherit; }
+  .card a::after { content: ""; position: absolute; inset: 0; }
+  /* A picture wider than its frame, cut by the frame on purpose. */
+  .frame { overflow: hidden; border-radius: 12px; height: 4rem; }
+  .frame div { width: 1600px; height: 4rem; background: linear-gradient(90deg, #fecaca, #b91c1c); }
+  /* A closed side menu, parked off the screen. */
+  .drawer { position: absolute; top: 0; left: -320px; width: 300px; height: 200px; background: #fff; }
+  input, button { font: inherit; min-height: 44px; border-radius: 8px; padding: 0 var(--space-3); }
+  input { flex: 1; min-width: 0; border: 1px solid #a8a29e; background: #fff; }
+  button { border: 1px solid #b91c1c; background: #b91c1c; color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Events this week</h1>
+  <div class="frame"><div></div></div>
+  <nav class="drawer" aria-label="Side menu"><a href="#home">Home</a></nav>
+  <p>Three events are open for check-in.</p>
+  <ul class="list">
+    <li class="card"><strong><a href="#welcome">Welcome talk</a></strong><span>Hall A, 9:00</span></li>
+    <li class="card"><strong>Campus tour</strong><span>Main gate, 11:00</span></li>
+    <li class="card"><strong>Club fair</strong><span>Field, 14:00</span></li>
+  </ul>
+  <form class="row">
+    <input aria-label="Find an event" placeholder="Find an event">
+    <button type="button">Search</button>
+  </form>
+</main>
+</body>
+</html>
