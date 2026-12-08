@@ -1,0 +1,91 @@
+// What the guards decide. guard.mjs feeds this one event from Claude Code and prints the answer.
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lessonKey, loadRules, matching } from './lessons.mjs';
+import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, slashes, unreadBeforeScreen } from './screens.mjs';
+import { shellWrite, shellWriteMessage } from './shell-write.mjs';
+import { forgetOldSessions, readState, stateFile, writeState } from './state.mjs';
+
+const SHELLS = new Set(['Bash', 'PowerShell']);
+const EDITORS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+const RUNS_LAYOUT_CHECK = /layout-check|playwright(\.cmd)?\s+test/i;
+
+export const CORRECTION_REMINDER =
+  'Guard: if this message corrects your work or repeats an earlier request, write the lesson down before anything else ' +
+  '(lessons skill; a correction of how a screen looks also goes in the project\'s docs/DESIGN.md), then go on.';
+
+// Shows each matching "when:" lesson once per session.
+function remind(rules, state) {
+  const fresh = rules.filter((rule) => rule.kind === 'when' && !state.shown?.[lessonKey(rule)]);
+  if (!fresh.length) return { state };
+  const shown = { ...state.shown };
+  for (const rule of fresh) shown[lessonKey(rule)] = true;
+  return { state: { ...state, shown }, context: fresh.map((rule) => `Lesson from an earlier project: ${rule.lesson}`).join('\n') };
+}
+
+// Decides one tool call. `world` is what the decision may look at outside the call:
+// exists(path), rules (the lessons with a rule line) and skillFile (the design skill).
+// Returns { deny } with the reason, or { state, context } to let the call go on.
+export function beforeTool(input, state, world) {
+  const { tool_name: tool, tool_input: args = {} } = input;
+  if (SHELLS.has(tool)) {
+    const command = String(args.command || '');
+    const why = shellWrite(command);
+    if (why) return { deny: shellWriteMessage(why) };
+    const hits = matching(world.rules, 'run', command);
+    const block = hits.find((rule) => rule.kind === 'block');
+    if (block) return { deny: `Guard: refused by a lesson. ${block.lesson}` };
+    return remind(hits, RUNS_LAYOUT_CHECK.test(command) ? { ...state, checked: true } : state);
+  }
+  if (EDITORS.has(tool)) {
+    const file = args.file_path || args.notebook_path || '';
+    const hits = matching(world.rules, 'edit', slashes(file));
+    const block = hits.find((rule) => rule.kind === 'block');
+    if (block) return { deny: `Guard: refused by a lesson. ${block.lesson}` };
+    if (!isScreen(file)) return remind(hits, state);
+    const unread = unreadBeforeScreen(file, state, world.exists, world.skillFile);
+    if (unread.length) return { deny: screenGateMessage(file, unread) };
+    return remind(hits, screenChanged(state, file));
+  }
+  if (tool === 'Read') {
+    const file = args.file_path || '';
+    if (isDesignSkill(file)) return { state: { ...state, design: true } };
+    if (isDesignDoc(file)) return { state: { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } };
+    if (isPicture(file)) return { state: { ...state, looked: true } };
+    return { state };
+  }
+  if (tool === 'Skill') return { state: args.skill === 'design' ? { ...state, design: true } : state };
+  // A screenshot taken in a browser is a look at the result too.
+  const looked = /screenshot/i.test(tool) || (/__computer$/.test(tool) && /^(screenshot|zoom)$/.test(args.action || ''));
+  return { state: looked ? { ...state, looked: true } : state };
+}
+
+// Decides whether a session may finish. Returns { block } with the reason, or { state }.
+// The gate speaks once for each round of screen changes: a session that answered it may finish.
+export function beforeStop(input, state) {
+  if (!input.stop_hook_active && !screensVerified(state)) return { block: finishGateMessage(state) };
+  return { state: state.screens?.length ? { ...state, screens: [], checked: false, looked: false } : state };
+}
+
+// The text Claude Code gets back for one event ('' for nothing to say). `configDir` is ~/.claude.
+export function answer(input, configDir) {
+  const event = input.hook_event_name;
+  if (event === 'UserPromptSubmit') return String(input.prompt || '').trim().startsWith('/') ? '' : CORRECTION_REMINDER;
+  const file = stateFile(configDir, input);
+  const state = readState(file);
+  let result;
+  if (event === 'PreToolUse') {
+    const needsRules = SHELLS.has(input.tool_name) || EDITORS.has(input.tool_name);
+    const lessons = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'lessons');
+    result = beforeTool(input, state, { exists: existsSync, rules: needsRules ? loadRules(lessons) : [], skillFile: join(configDir, 'skills', 'design', 'SKILL.md') });
+  } else if (event === 'Stop' || event === 'SubagentStop') {
+    result = beforeStop(input, state);
+    forgetOldSessions(dirname(file), Date.now());
+  } else return '';
+  if (result.state && JSON.stringify(result.state) !== JSON.stringify(state)) writeState(file, result.state);
+  if (result.deny) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: result.deny } });
+  if (result.block) return JSON.stringify({ decision: 'block', reason: result.block });
+  if (result.context) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: result.context } });
+  return '';
+}
