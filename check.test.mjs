@@ -405,7 +405,7 @@ test('screens are built with frontend-design, and public pages with taste-skill 
   ]);
   assert.match(read('claude/templates/DESIGN.md'), /^- Built with: frontend-design$/m);
   all(read('claude/agents/frontend-dev.md'), [/Anthropic's frontend-design for every\s+screen/, /taste-skill as well for a public page, and then its whole run/, /its `GATE:` line/]);
-  all(read('claude/agents/ux-reviewer.md'), [/Read what the builder had to read/, /frontend-design's list of looks that read as generated/, /run its `gate\.mjs` once and report the `GATE:` line/]);
+  all(read('claude/agents/ux-reviewer.md'), [/Read what the builder had to read/, /frontend-design's list of looks that read as generated/, /run its `consistency\.mjs --quick` once/, /for each waiver in `\.taste-skill\/waivers\.json`\s+say whether its reason holds/]);
   all(read('claude/rules/skill-map.md'), [
     /\| Every screen \| none: read the file \| frontend-design@claude-plugins-official/,
     /\| A public page: landing, company, product, shop, portfolio \| none: read the file \| taste-skill@taste-skill/,
