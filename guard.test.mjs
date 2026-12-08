@@ -152,6 +152,8 @@ test('guard B: a screen also waits for the skills it is built with', () => {
   // The line as people write markdown; prose after a comma is no skill.
   assert.deepEqual(builtWith('- **Built with:** `frontend-design`, `taste-skill`.'), ['frontend-design', 'taste-skill']);
   assert.deepEqual(builtWith('Built with: taste-skill, and others, lessons too'), ['frontend-design', 'taste-skill']);
+  // An empty line names nothing: the next line is not read in its place.
+  assert.deepEqual(builtWith('Built with:\nlessons\n'), ['frontend-design']);
   const bare = world([doc], [], { read: () => 'Built with: frontend-design, taste-skill' });
   assert.equal(beforeTool(call('Edit', { file_path: screen }), ready, bare).deny, undefined);
 });
