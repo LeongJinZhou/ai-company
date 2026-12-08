@@ -23,7 +23,8 @@ timings); edge cases (forgot, duplicate, cancelled, offline, cheating);
 reports and outputs; scale; integrations; hosting; look and theme.
 Do not ask the founder to choose. Record every choice in section 9.
 Only a choice that leads to two different products goes to the founder, as
-one line in the plan with your pick first.
+one line in the plan with your pick first. The look of a new product is the
+one pick the founder makes, from rough pictures (handbook, step 2).
 Size the spec by the scope: a small tool or script gets one page.
 
 ## Step 3: Write docs/SPEC.md

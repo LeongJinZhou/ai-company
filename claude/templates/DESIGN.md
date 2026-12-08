@@ -11,6 +11,9 @@ The look of this product, on one page. Read it before any change to a screen
 - For: <who looks at it, on what device, and the one thing they came to do>
 - Mood, in three words: <...>
 - Like: <the comparison the founder gave, and what is taken from it>
+- Starts from: <the link, screenshot or known brand this look is taken from,
+  and the real material given: photographs, logo, text>
+- Picked: <which rough picture the founder pointed at, and when>
 
 ## Tokens
 - Type: <families, the size scale>

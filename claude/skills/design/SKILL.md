@@ -13,10 +13,9 @@ have. Both are on this laptop while their plugins are off: Glob the path.
 - Every screen: Anthropic's frontend-design (direction, typefaces, wording):
   `~/.claude/plugins/cache/claude-plugins-official/frontend-design/*/skills/frontend-design/SKILL.md`
 - A public page (landing, company, product, shop, portfolio): taste-skill
-  too. Follow its whole run; its gate is the layout check; report its `GATE:` line.
+  too, for its rules; its run (section 4) only on the founder's word: slow.
   `~/.claude/plugins/cache/taste-skill/taste-skill/*/skills/taste-skill/SKILL.md`
-- A screen behind a login (form, table, dashboard): no taste-skill; its
-  rules are for public pages.
+- A screen behind a login (form, table, dashboard): no taste-skill.
 - docs/DESIGN.md names the product's skills on its line "Built with:"; a
   public page adds `taste-skill` there before its first screen.
 When they disagree: the founder's corrections in docs/DESIGN.md, then its
@@ -29,9 +28,12 @@ stay drawn; a known product's logo is its real one.
 - Take the look from the founder's words and the product. A comparison
   ("like a shirt shop", "like a cockpit") is direction, not only content:
   take its layout, density and mood from the thing it names.
-- New product: write the direction into docs/DESIGN.md before the first
-  screen (template: `~/.claude/templates/DESIGN.md`). Every later screen
-  uses it. Never invent a second look.
+- A new look starts from something real: the founder's link, screenshot,
+  photographs, logo and text; with none, a known brand's look from
+  `~/.claude/vendor/awesome-design-md`, named. The founder picks it from 2
+  or 3 rough pictures of the first screen, each a different direction. Write
+  the pick into docs/DESIGN.md (template: `~/.claude/templates/DESIGN.md`)
+  before the first screen. Never invent a second look.
 - Existing product: open two of its screens first and match them. A feature
   added to an old screen is not done until the whole screen looks like one.
 
@@ -56,8 +58,7 @@ filler such as "Welcome back!"; no single first thing to look at.
   never the default.
 
 ## 4. Motion
-A product that never moves feels unfinished; the founder has asked for motion
-more than once.
+The founder has asked for motion more than once: a still product feels unfinished.
 - Where something changes: opening and closing, an item arriving or leaving,
   success, a number changing, a section entering, a drag. 150 to 250 ms for
   small things, up to 400 ms for big ones; ease-out to enter, ease-in to
