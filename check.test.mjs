@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { commitsBehind, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, rows, ruleProblems, runs, settingsProblems, toolProblems, tools } from './check.mjs';
+import { commitsBehind, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, toolProblems, tools } from './check.mjs';
 import { guardHooks, withGuards } from './settings-merge.mjs';
 
 const here = (p) => join(import.meta.dirname, p);
@@ -389,6 +389,33 @@ test('every screen gets a design skill, fitting motion and every state', () => {
   all(section(md, '5\\. Show'), [/A screenshot or a local URL/, /at most 8 lines/, /"tests pass" is not "good"/]);
 });
 
+// The founder named the skills screens are built with: Anthropic's frontend-design and taste-skill.
+// The design skill sends every screen worker to their files, the screen guard waits for the read,
+// and check.mjs fails on a laptop that lacks one.
+test('screens are built with frontend-design, and public pages with taste-skill too', () => {
+  const state = Object.fromEntries(rows('plugins.txt').map((r) => [r[1], r[2]]));
+  assert.equal(state['frontend-design@claude-plugins-official'], 'off');
+  assert.equal(state['taste-skill@taste-skill'], 'off');
+  all(read('claude/skills/design/SKILL.md'), [
+    /^## 0\. The skills a screen is built with$/m, /a guard refuses the change until you\s+have/,
+    /Every screen: Anthropic's frontend-design/, /plugins\/cache\/claude-plugins-official\/frontend-design\/\*\/skills\/frontend-design\/SKILL\.md/,
+    /A public page \(landing, company, product, shop, portfolio\): taste-skill\s+too/, /plugins\/cache\/taste-skill\/taste-skill\/\*\/skills\/taste-skill\/SKILL\.md/,
+    /its gate is the layout check; report its `GATE:` line/, /A screen behind a login \(form, table, dashboard\): no taste-skill/,
+    /on its line "Built with:"/, /the founder's corrections in docs\/DESIGN\.md, then its\s+direction, then taste-skill, then frontend-design, then this file/,
+  ]);
+  assert.match(read('claude/templates/DESIGN.md'), /^- Built with: frontend-design$/m);
+  all(read('claude/agents/frontend-dev.md'), [/Anthropic's frontend-design for every\s+screen/, /taste-skill as well for a public page, and then its whole run/, /its `GATE:` line/]);
+  all(read('claude/agents/ux-reviewer.md'), [/Read what the builder had to read/, /frontend-design's list of looks that read as generated/, /run its `gate\.mjs` once and report the `GATE:` line/]);
+  all(read('claude/rules/skill-map.md'), [
+    /\| Every screen \| none: read the file \| frontend-design@claude-plugins-official/,
+    /\| A public page: landing, company, product, shop, portfolio \| none: read the file \| taste-skill@taste-skill/,
+  ]);
+  assert.deepEqual(screenSkillProblems(() => '/somewhere/SKILL.md'), []);
+  const lacking = screenSkillProblems((name) => (name === 'taste-skill' ? '' : '/somewhere/SKILL.md'));
+  assert.equal(lacking.length, 1);
+  assert.match(lacking[0], /^taste-skill skill: .*run bash update\.sh$/);
+});
+
 // Counted over 21 days of logs: 7 of 60 screen sessions read a design skill, because it sat in a
 // plugin that was off. The company's own skill is always listed, and a guard makes a session read it.
 test('the company has its own design skill, and every screen worker starts there', () => {
@@ -399,7 +426,8 @@ test('the company has its own design skill, and every screen worker starts there
     /^## 5\. Finished means every state$/m, /^## 6\. Look before you show$/m, /A comparison/, /prefers-reduced-motion/,
     /None on login, forms and settings/, /a phone at 320px and a laptop/, /generic or AI-made/, /write the\s+correction into docs\/DESIGN\.md first, then fix it/,
   ]);
-  assert.ok(skill.trimEnd().split(/\r?\n/).length <= 75, 'the design skill is over 75 lines');
+  // 85 lines since section 0 names the two skills from outside (was 75).
+  assert.ok(skill.trimEnd().split(/\r?\n/).length <= 85, 'the design skill is over 85 lines');
   all(read('claude/templates/DESIGN.md'), [/^## Direction$/m, /^## Tokens$/m, /^## Corrections from the founder$/m, /Never delete one/]);
   for (const agent of ['frontend-dev', 'ux-reviewer']) assert.match(read(`claude/agents/${agent}.md`), /^skills: \[design, frontend-standards/m, `${agent} does not load the design skill`);
   all(read('claude/agents/frontend-dev.md'), [/read `~\/\.claude\/skills\/design\/SKILL\.md`/, /a guard refuses the change\s+until you have/, /run the layout check and look at the phone\s+and the laptop picture/]);

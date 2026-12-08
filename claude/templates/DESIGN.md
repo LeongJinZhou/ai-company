@@ -4,6 +4,10 @@ The look of this product, on one page. Read it before any change to a screen
 (a guard checks that), together with the design skill.
 
 ## Direction
+- Built with: frontend-design
+  (a public page - landing, company, product, shop, portfolio - writes
+  `frontend-design, taste-skill` on the line above; a guard refuses a screen
+  change until each skill named there was read)
 - For: <who looks at it, on what device, and the one thing they came to do>
 - Mood, in three words: <...>
 - Like: <the comparison the founder gave, and what is taken from it>
