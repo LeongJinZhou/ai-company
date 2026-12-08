@@ -148,7 +148,7 @@ test('the guards are switched on beside the hooks a user already has', () => {
 test('a kit folder whose path a shell would read as a command gets no guards', () => {
   for (const folder of ['/kit/$(rm -rf ~)', '/kit/`id`', '/kit/a"b']) assert.throws(() => guardHooks(folder), /move the ai-company folder/, folder);
   // Spaces and Windows drive paths are fine: the path stands inside quotes.
-  assert.equal(guardHooks('C:\\Users\\AI Technologist\\ai-company').Stop[0].hooks[0].command, 'node "C:/Users/AI Technologist/ai-company/claude/hooks/guard.mjs"');
+  assert.equal(guardHooks('C:\\Users\\Some One\\ai-company').Stop[0].hooks[0].command, 'node "C:/Users/Some One/ai-company/claude/hooks/guard.mjs"');
 });
 
 test('the real run switches the guards on, pointing at this kit folder, and a second run changes nothing', (t) => {

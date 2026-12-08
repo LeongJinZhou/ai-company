@@ -47,7 +47,7 @@ Each run with `claude -p` on an opus lead in a throwaway folder; cost from the r
 - The older rows (tiers and founder-proxy, 2026-11-16) are in the git history of this file.
 
 ## Open issues
-- 2.1.0 is on the first founder's laptop only (local main). It is not pushed: the repo is public, and a push to a public repo is the founder's decision.
+- 2.1.0 is switched on on the first founder's laptop only. Every other laptop gets it with `bash update.sh`, then a restart of Claude Code.
 - From the security review, left open as low: a lesson's `block:` line needs no yes from the founder, so the lead can add a rule that refuses its own later work. A pattern that matches almost anything is dropped and a lessons file can always be edited, but a narrow pattern such as `\.tsx?$` would still refuse every edit of that kind until the line is taken out. `node check.mjs` lists every rule line that cannot be used; it does not list the ones in use.
 - A guard that breaks lets the work go on (exit 1). The guards are a net for slips, not a security control.
 - Guard C (layout check and a look at a picture) was not tried live on a real screen: its code path is the same as guard D's, which was seen live for the main session and for a sub-agent, and its rules are covered by tests.
