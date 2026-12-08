@@ -3,15 +3,14 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lessonKey, loadRules, matching } from './lessons.mjs';
-import { codeChanged, codeWasRun, isCode, opensBrowser, runsSomething, unrunMessage } from './ran.mjs';
+import { codeChanged, codeWasRun, isCode, opensBrowser, runsLayoutCheck, runsSomething, unrunMessage } from './ran.mjs';
 import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, slashes, unreadBeforeScreen } from './screens.mjs';
 import { shellWrite, shellWriteMessage } from './shell-write.mjs';
-import { forgetOldSessions, readState, stateFile, writeState } from './state.mjs';
+import { alone, forgetOldSessions, readState, stateFile, writeState } from './state.mjs';
 
 const SHELLS = new Set(['Bash', 'PowerShell']);
 const EDITORS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const HAND_BACK = 'SubagentHandback';
-const RUNS_LAYOUT_CHECK =/layout-check|playwright(\.cmd)?\s+test/i;
 
 export const CORRECTION_REMINDER =
   'Guard: if this message corrects your work or repeats an earlier request, write the lesson down before anything else ' +
@@ -39,14 +38,16 @@ export function beforeTool(input, state, world) {
     const block = hits.find((rule) => rule.kind === 'block');
     if (block) return { deny: `Guard: refused by a lesson. ${block.lesson}` };
     const ran = runsSomething(command) ? { ...state, ran: true } : state;
-    return remind(hits, RUNS_LAYOUT_CHECK.test(command) ? { ...ran, checked: true } : ran);
+    return remind(hits, runsLayoutCheck(command) ? { ...ran, checked: true } : ran);
   }
   if (EDITORS.has(tool)) {
     const file = args.file_path || args.notebook_path || '';
     const hits = matching(world.rules, 'edit', slashes(file));
     const block = hits.find((rule) => rule.kind === 'block');
     if (block) return { deny: `Guard: refused by a lesson. ${block.lesson}` };
-    const changed = isCode(file) ? codeChanged(state, file) : state;
+    // Who writes the project's look knows it: that counts as having read it.
+    const known = isDesignDoc(file) ? { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } : state;
+    const changed = isCode(file) ? codeChanged(known, file) : known;
     if (!isScreen(file)) return remind(hits, changed);
     const unread = unreadBeforeScreen(file, state, world.exists, world.skillFile);
     if (unread.length) return { deny: screenGateMessage(file, unread) };
@@ -87,18 +88,23 @@ export function beforeStop(input, state) {
 export function answer(input, configDir) {
   const event = input.hook_event_name;
   if (event === 'UserPromptSubmit') return String(input.prompt || '').trim().startsWith('/') ? '' : CORRECTION_REMINDER;
+  const finishes = event === 'Stop' || event === 'SubagentStop';
+  if (event !== 'PreToolUse' && !finishes) return '';
   const file = stateFile(configDir, input);
-  const state = readState(file);
-  let result;
-  if (event === 'PreToolUse') {
-    const needsRules = SHELLS.has(input.tool_name) || EDITORS.has(input.tool_name);
-    const lessons = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'lessons');
-    result = beforeTool(input, state, { exists: existsSync, rules: needsRules ? loadRules(lessons) : [], skillFile: join(configDir, 'skills', 'design', 'SKILL.md') });
-  } else if (event === 'Stop' || event === 'SubagentStop') {
-    result = beforeStop(input, state);
-    forgetOldSessions(dirname(file), Date.now());
-  } else return '';
-  if (result.state && JSON.stringify(result.state) !== JSON.stringify(state)) writeState(file, result.state);
+  // Read, decide and write as one step: tool calls sent in one message reach the guard together.
+  const result = alone(file, () => {
+    const state = readState(file);
+    let decided;
+    if (finishes) decided = beforeStop(input, state);
+    else {
+      const needsRules = SHELLS.has(input.tool_name) || EDITORS.has(input.tool_name);
+      const lessons = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'lessons');
+      decided = beforeTool(input, state, { exists: existsSync, rules: needsRules ? loadRules(lessons) : [], skillFile: join(configDir, 'skills', 'design', 'SKILL.md') });
+    }
+    if (decided.state && JSON.stringify(decided.state) !== JSON.stringify(state)) writeState(file, decided.state);
+    return decided;
+  });
+  if (finishes) forgetOldSessions(dirname(file), Date.now());
   if (result.deny) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: result.deny } });
   if (result.block) return JSON.stringify({ decision: 'block', reason: result.block });
   if (result.context) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: result.context } });

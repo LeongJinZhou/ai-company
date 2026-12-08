@@ -1,5 +1,5 @@
 // Verifies this machine matches plugins.txt, refs.txt, claude/ and the tools the installers add. Exit 1 on any mismatch.
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -36,7 +36,8 @@ export function settingsProblems(current, wanted) {
 export function guardAnswers(guardFile = join(kit, 'claude', 'hooks', 'guard.mjs')) {
   const event = { hook_event_name: 'PreToolUse', session_id: 'check', tool_name: 'Bash', tool_input: { command: 'echo x > a.txt' } };
   try {
-    const out = execSync(`node "${guardFile}"`, { cwd: kit, input: JSON.stringify(event), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 20000 });
+    // Started without a shell: the file's path is an argument, never a part of a command line.
+    const out = execFileSync(process.execPath, [guardFile], { cwd: kit, input: JSON.stringify(event), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 20000 });
     return JSON.parse(out).hookSpecificOutput.permissionDecision === 'deny';
   } catch {
     return false;
@@ -148,7 +149,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const settings = readSettings(join(dest, 'settings.json'));
   bad.push(...settingsProblems(settings, additions()));
-  bad.push(...guardProblems(settings, guardHooks(), guardAnswers));
+  try {
+    bad.push(...guardProblems(settings, guardHooks(), guardAnswers));
+  } catch (error) {
+    bad.push(`guards: ${error.message}`);
+  }
   bad.push(...ruleProblems(join(dest, 'skills', 'lessons')));
   // The screen guard sends a session to this file; without it the guard would wait for a read of nothing.
   if (!existsSync(join(dest, 'skills', 'design', 'SKILL.md'))) bad.push('design skill: skills/design/SKILL.md is missing; run bash update.sh');

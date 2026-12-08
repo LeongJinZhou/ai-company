@@ -1,7 +1,7 @@
 // Tests for the guards (claude/hooks): each rule is fed the tool call Claude Code would send.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -11,7 +11,7 @@ import { loadRules, parseLessons } from './claude/hooks/lessons.mjs';
 import { isCode, runsSomething } from './claude/hooks/ran.mjs';
 import { designDocFor, isScreen } from './claude/hooks/screens.mjs';
 import { shellWrite } from './claude/hooks/shell-write.mjs';
-import { forgetOldSessions, stateFile } from './claude/hooks/state.mjs';
+import { alone, forgetOldSessions, readState, stateFile } from './claude/hooks/state.mjs';
 
 const kit = dirname(fileURLToPath(import.meta.url));
 const guard = join(kit, 'claude', 'hooks', 'guard.mjs');
@@ -29,6 +29,11 @@ test('guard A lets ordinary commands through', () => {
     "git commit -m @'\nfix: the guard's > sign\n'@", 'Get-ChildItem 2>$null', 'Get-Content a.txt | Select-Object -First 3',
     "sed -n '1,5p' file.txt", "sed -e 's/-i/x/' file.txt", 'npm test | tee /dev/null', 'git log --format="%an <%ae>"',
     "gh api repos/a/b --jq '.[] | select(.size > 1)'", 'cat <<< "one line"', 'Get-Process | Tee-Object -Variable all',
+    // Naming a writer is not running one: a search for it, or a commit message about it.
+    'rg -n "Set-Content" claude/', 'git commit -m "guard: refuse Out-File writes"', 'git commit -m "forbid sed -i and Set-Content in shell"',
+    'rg "sed -i" docs', 'git commit -m "refuse node -e with writeFileSync"', "Select-String -Pattern 'Add-Content' -Path a.ps1",
+    'node -e "process.stdout.write(JSON.stringify(require(\'./package.json\').version))"', 'python -c "import sys; sys.stdout.write(\'x\')"',
+    "perl -Mstrict -e 'print 1'", "perl -MList::Util -ne 'print' a.txt",
   ];
   for (const command of fine) assert.equal(shellWrite(command), '', command);
 });
@@ -56,6 +61,11 @@ test('guard A refuses a file write through the shell', () => {
     "@'\nline\n'@ | Set-Content a.txt": /Set-Content/,
     '[IO.File]::WriteAllText("a.txt", "x")': /IO\.File/,
     'Get-Process | Tee-Object -FilePath a.txt': /Tee-Object/,
+    // A heredoc for git's message does not let the rest of the command through unseen.
+    'git status; cat <<E > .env\nKEY=1\nE': /heredoc/,
+    'git commit -F - <<EOF\nmsg\nEOF\necho KEY=1 > .env': /redirect to \.env/,
+    "perl -pi.bak -e 's/a/b/' file.txt": /in-place/,
+    'Set-Content -Path "a.txt" -Value "x"': /Set-Content/,
   };
   for (const [command, why] of Object.entries(refused)) assert.match(shellWrite(command), why, command);
   // The refusal reaches the model as the reason of a denied tool call, for both shells.
@@ -101,6 +111,9 @@ test('guard B: a screen cannot change before the design skill and the project lo
   assert.equal(beforeTool(call('Write', { file_path: screen }), viaSkill, world()).deny, undefined);
   // A file that is no screen is never held back.
   assert.equal(beforeTool(call('Write', { file_path: '/proj/src/server.ts' }), {}, here).deny, undefined);
+  // A new project: who has just written docs/DESIGN.md is not sent to read it.
+  const wrote = beforeTool(call('Write', { file_path: doc, content: '# Look' }), { design: true }, here).state;
+  assert.equal(beforeTool(call('Write', { file_path: screen }), wrote, here).deny, undefined);
 });
 
 test('guard C: a session that changed a screen cannot finish before the check ran and a picture was seen', () => {
@@ -125,6 +138,10 @@ test('guard C: a session that changed a screen cannot finish before the check ra
   state = beforeTool(call('mcp__playwright__browser_take_screenshot', {}), state, world()).state;
   assert.equal(beforeStop(stop, state).block, undefined);
 
+  // Copying the layout check into the project, as the gate's own text says, is not running it.
+  const copied = beforeTool(call('Bash', { command: 'cp ~/.claude/templates/layout-check.mjs e2e/support/' }), { screens: ['/proj/a.css'], code: ['/proj/a.css'] }, world()).state;
+  assert.deepEqual([copied.checked, copied.ran], [undefined, undefined]);
+
   // The gate speaks once: a session that was sent back and answered may finish, and is not asked again.
   const answered = beforeStop({ ...stop, stop_hook_active: true }, { screens: ['/proj/a.css'], checked: false, looked: false });
   assert.equal(answered.block, undefined);
@@ -133,11 +150,12 @@ test('guard C: a session that changed a screen cannot finish before the check ra
 
 test('guard D: a session that changed code cannot finish before it ran something after the last change', () => {
   for (const file of ['src/server.ts', 'app/Http/Kernel.php', 'package.json', 'C:\\kit\\.claude\\worktrees\\x\\check.mjs', 'src/App.tsx']) assert.ok(isCode(file), file);
-  for (const file of ['README.md', 'docs/SPEC.md', 'CHANGELOG.md', 'public/logo.png', '.claude/settings.json', 'C:\\Users\\me\\AppData\\Local\\Temp\\s.mjs']) assert.ok(!isCode(file), file);
+  for (const file of ['README.md', 'docs/SPEC.md', 'CHANGELOG.md', 'public/logo.png', '.claude/settings.json', 'C:\\Users\\me\\AppData\\Local\\Temp\\s.mjs', '.gitignore', 'api/.env.example']) assert.ok(!isCode(file), file);
   for (const command of ['npm test', 'node --test guard.test.mjs', 'vendor/bin/phpunit', 'npx playwright test', 'npm run build', 'php artisan migrate', 'curl -s http://localhost:3000/health', 'node scripts/seed.mjs', 'python tools/zip-dir.py out']) {
     assert.ok(runsSomething(command), command);
   }
-  for (const command of ['git status', 'ls -la', 'git commit -m "feat: add the build step"', 'cat src/server.ts', 'git diff --stat']) assert.ok(!runsSomething(command), command);
+  for (const command of ['git status', 'ls -la', 'git commit -m "feat: add the build step"', 'cat src/server.ts', 'git diff --stat', 'mkdir build', 'cp a.test.js b.test.js', 'rm -rf dist']) assert.ok(!runsSomething(command), command);
+  assert.ok(runsSomething('rm -rf dist && npm run build'));
 
   const stop = { hook_event_name: 'Stop', session_id: 's1', stop_hook_active: false };
   let state = beforeTool(call('Edit', { file_path: '/proj/src/server.ts' }), {}, world()).state;
@@ -190,6 +208,15 @@ test('a lesson with a rule line shows up once, or refuses every time', () => {
     ['block', 'edit', 'Never patch an old upload folder.'],
   ]);
   assert.deepEqual(problems, ['"when: run [unclosed" is not a valid pattern']);
+
+  // A pattern that matches almost anything would refuse every command or every edit: it is reported and not used.
+  const wide = parseLessons('- Never.\n  block: run .*\n  block: edit .\n  block: run \\bcrontab\\b\n');
+  assert.deepEqual(wide.problems, ['"block: run .*" matches almost anything', '"block: edit ." matches almost anything']);
+  assert.deepEqual(wide.rules.map((r) => r.pattern.source), ['\\bcrontab\\b']);
+  // A lessons file is never held back by a lesson, so a bad rule can always be taken out again.
+  const locked = parseLessons('- Never touch notes.\n  block: edit \\.md$\n').rules;
+  assert.ok(beforeTool(call('Edit', { file_path: '/proj/docs/notes.md' }), {}, world([], locked)).deny);
+  assert.equal(beforeTool(call('Edit', { file_path: 'C:\\Users\\me\\.claude\\skills\\lessons\\SKILL.md' }), {}, world([], locked)).deny, undefined);
 
   const first = beforeTool(call('Bash', { command: 'tar -a -c -f site.zip -C dist .' }), {}, world([], rules));
   assert.match(first.context, /Lesson from an earlier project: Git Bash tar writes a TAR named \.zip/);
@@ -273,4 +300,34 @@ test('the guards remember file names and marks only, and forget old sessions', (
   utimesSync(old, longAgo, longAgo);
   forgetOldSessions(folder, Date.now());
   assert.ok(!existsSync(old) && existsSync(join(folder, 'keep____me.json')));
+});
+
+test('marks from tool calls that arrive at the same time are all kept', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'guard-home-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const session = { session_id: 'together', hook_event_name: 'PreToolUse' };
+  const reads = [
+    { tool_name: 'Read', tool_input: { file_path: join(home, 'skills', 'design', 'SKILL.md') } },
+    { tool_name: 'Read', tool_input: { file_path: '/proj/shot.png' } },
+    { tool_name: 'Bash', tool_input: { command: 'npm test' } },
+    ...['a', 'b', 'c', 'd', 'e'].map((name) => ({ tool_name: 'Read', tool_input: { file_path: `/proj-${name}/docs/DESIGN.md` } })),
+  ];
+  // Eight guards started together, as Claude Code does for tool calls sent in one message.
+  await Promise.all(reads.map((read) => new Promise((done, failed) => {
+    const child = spawn(process.execPath, [guard], { env: { ...process.env, CLAUDE_CONFIG_DIR: home }, stdio: ['pipe', 'ignore', 'inherit'] });
+    child.on('error', failed).on('close', done);
+    child.stdin.end(JSON.stringify({ ...session, ...read }));
+  })));
+  const file = stateFile(home, session);
+  const state = readState(file);
+  assert.deepEqual([state.design, state.looked, state.ran, Object.keys(state.docs || {}).length], [true, true, true, 5]);
+  // No lock and no half-written file is left behind, and the file is its owner's only.
+  assert.deepEqual(readdirSync(dirname(file)), ['together.json']);
+  if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
+
+  // A lock that was never freed (a guard that was killed) is taken over: the guard still answers.
+  mkdirSync(`${file}.lock`);
+  const started = Date.now();
+  assert.equal(alone(file, () => 'went on'), 'went on');
+  assert.ok(Date.now() - started < 5000 && !existsSync(`${file}.lock`));
 });

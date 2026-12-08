@@ -4,7 +4,8 @@
 import { slashes } from './screens.mjs';
 
 // Text, pictures and notes are not code. A worktree lives under .claude/worktrees and is a project like any other.
-const NOT_CODE = /\.(md|mdx|txt|rst|log|csv|svg|png|jpe?g|gif|webp|ico|pdf|lock)$|(^|\/)(docs?|\.github|\.claude(?!\/worktrees\/))\/|(^|\/)(LICENSE|CHANGELOG|README)[^/]*$|^\/tmp\/|\/te?mp\//i;
+// So are the files that only tell git or an editor what to do, and the example of an env file.
+const NOT_CODE = /\.(md|mdx|txt|rst|log|csv|svg|png|jpe?g|gif|webp|ico|pdf|lock)$|(^|\/)(docs?|\.github|\.claude(?!\/worktrees\/))\/|(^|\/)(LICENSE|CHANGELOG|README)[^/]*$|(^|\/)\.(gitignore|gitattributes|editorconfig|env\.example)$|^\/tmp\/|\/te?mp\//i;
 
 // A command that runs the product or a check of it: a test, a build, a linter, a server, a request, or a script file.
 const RUNS = /\b(test|tests|spec|phpunit|pest|pytest|vitest|jest|playwright|cypress|tsc|typecheck|lint|eslint|phpstan|build|serve|dev|start|artisan|curl|layout-check|check\.mjs|update\.sh)\b|\b(node|bun|deno|php|python[\d.]*|ruby|bash|sh|pwsh|go run|cargo run|dotnet run)(\.exe)?\s+["']?[\w./\\~:-]+\.\w+/i;
@@ -12,15 +13,20 @@ const RUNS = /\b(test|tests|spec|phpunit|pest|pytest|vitest|jest|playwright|cypr
 const OPENS_A_BROWSER = /(navigate|preview_start|screenshot)$/i;
 
 export const isCode = (path) => Boolean(path) && !NOT_CODE.test(slashes(path));
-// Looking at files or at git proves nothing about the product, whatever words the command holds.
-const ONLY_LOOKS = /^(git|gh|ls|dir|cat|type|echo|cd|pwd|grep|rg|head|tail|wc|find|which|Get-ChildItem|Get-Content|Select-String)\b/i;
+// Looking at files or at git, or moving files about, proves nothing about the product, whatever
+// words the command holds: `mkdir build` builds nothing, and copying the layout check does not run it.
+const RUNS_NOTHING = /^(git|gh|ls|dir|cat|type|echo|cd|pwd|grep|rg|head|tail|wc|find|which|cp|mv|mkdir|rm|touch|Get-ChildItem|Get-Content|Select-String|Copy-Item|Move-Item|New-Item|Remove-Item)\b/i;
+const LAYOUT_CHECK = /layout-check|playwright(\.cmd)?\s+test/i;
 
-// True when one part of the command runs the product or a check. Quoted text is left out first:
-// a commit message that names "the build" runs nothing.
-export function runsSomething(command) {
-  const bare = String(command || '').slice(0, 4000).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""');
-  return bare.split(/&&|\|\||[;|\n]/).some((part) => !ONLY_LOOKS.test(part.trim()) && RUNS.test(part));
-}
+// The parts of a command that can run something. Quoted text is left out first: a commit message
+// that names "the build" runs nothing.
+const runningParts = (command) =>
+  String(command || '').slice(0, 4000).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""').split(/&&|\|\||[;|\n]/).filter((part) => !RUNS_NOTHING.test(part.trim()));
+
+// True when one part of the command runs the product or a check.
+export const runsSomething = (command) => runningParts(command).some((part) => RUNS.test(part));
+// True when one part of the command runs the layout check, by itself or inside a Playwright run.
+export const runsLayoutCheck = (command) => runningParts(command).some((part) => LAYOUT_CHECK.test(part));
 export const opensBrowser = (tool) => OPENS_A_BROWSER.test(String(tool || ''));
 
 // Marks code as changed: what was run before no longer proves anything.

@@ -639,6 +639,8 @@ test('only the founder decides outward and irreversible actions; the lead decide
     /The lead decides everything else, and says what it decided/,
     /deploying to production/, /deleting data, a repo or a\s+branch with unmerged work/, /a force push/, /making a repo public/,
     /messages to real people/, /a paid service/, /secrets and credentials/,
+    // A push to a public repo publishes; a push to someone else's repo reaches other people.
+    /a push to a repo that is\s+public or someone else's/,
     /switching off or weakening a guard, a test or a security rule/, /a choice\s+between two products that costs days when wrong/,
     /Commit, push, pull request and merge are the lead's; github-secretary only\s+a release/,
     /Merge only after the push-live check, on green CI and the\s+checked commit/, /A merge that deploys to real users is deploying/,
@@ -671,9 +673,12 @@ test('hard rules forbid shell file writes and false claims', () => {
     /only with the Write or Edit tools, never through the shell/, /unless you ran it and saw it work/, /Never delete, skip or weaken a test/,
     /Never commit secrets, \.env files, real people's data/, /Project repos are private\s+unless the founder says otherwise/, /Three failed tries/,
     // A second brain is asked before the founder is, with a narrow question and nothing private.
-    /Two failed tries at the same problem: ask Antigravity once, if installed/, /--mode plan`, from an empty folder/,
-    /only the lines it needs: never a repo, a secret\s+or personal data/, /Check its answer before use/,
+    /Two failed tries at the same problem: ask Antigravity once, if installed/, /In an empty folder, Write one narrow question to q\.txt and run/,
+    // The question comes from a file: text put inside the quotes of a command line could run as a command.
+    /agy -p "\$\(cat q\.txt\)" --mode plan/,
+    /It goes to Google:\s+only the lines it needs, never a repo, a secret, personal data, a\s+client's name or an internal document/, /Check its answer before use/,
   ]);
+  assert.doesNotMatch(rules, /-p "<question>"/);
 });
 
 test('agent models are pinned', () => {

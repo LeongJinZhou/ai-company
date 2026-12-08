@@ -137,6 +137,18 @@ test('the guards are switched on beside the hooks a user already has', () => {
   // A hooks section of another type is the user's own and stays; the guards then count as off.
   assert.deepEqual(withGuards({ hooks: 'none' }, wanted), { hooks: 'none' });
   assert.equal(guardsMissing({ hooks: 'none' }, wanted).length, 4);
+
+  // A user who put a hook of their own into the guard's entry keeps it: only the guard is taken out and set again.
+  const ownHook = { type: 'command', command: 'my-own-hook' };
+  const mixed = { hooks: { Stop: [{ hooks: [guardHooks('/old-kit').Stop[0].hooks[0], ownHook] }] } };
+  assert.deepEqual(withGuards(mixed, wanted).hooks.Stop, [{ hooks: [ownHook] }, wanted.Stop[0]]);
+  assert.deepEqual(guardsMissing(withGuards(mixed, wanted), wanted), []);
+});
+
+test('a kit folder whose path a shell would read as a command gets no guards', () => {
+  for (const folder of ['/kit/$(rm -rf ~)', '/kit/`id`', '/kit/a"b']) assert.throws(() => guardHooks(folder), /move the ai-company folder/, folder);
+  // Spaces and Windows drive paths are fine: the path stands inside quotes.
+  assert.equal(guardHooks('C:\\Users\\AI Technologist\\ai-company').Stop[0].hooks[0].command, 'node "C:/Users/AI Technologist/ai-company/claude/hooks/guard.mjs"');
 });
 
 test('the real run switches the guards on, pointing at this kit folder, and a second run changes nothing', (t) => {
