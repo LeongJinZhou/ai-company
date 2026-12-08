@@ -17,16 +17,27 @@ export const isCode = (path) => Boolean(path) && !NOT_CODE.test(slashes(path));
 // words the command holds: `mkdir build` builds nothing, and copying the layout check does not run it.
 const RUNS_NOTHING = /^(git|gh|ls|dir|cat|type|echo|cd|pwd|grep|rg|head|tail|wc|find|which|cp|mv|mkdir|rm|touch|Get-ChildItem|Get-Content|Select-String|Copy-Item|Move-Item|New-Item|Remove-Item)\b/i;
 const LAYOUT_CHECK = /layout-check|playwright(\.cmd)?\s+test/i;
+// taste-skill checks its own pages in a browser. `gate.mjs --start` only arms the gate: no check yet.
+const TASTE_CHECK = /(^|[\\/\s"'])(scripts[\\/](gate|consistency)|assets[\\/]layout[\\/]check)\.mjs(?!.*\s--start\b)/i;
+// A script whose path is quoted, as it must be when a folder name holds a space.
+const RUNS_QUOTED_SCRIPT = /^\s*(node|bun|deno|php|python[\d.]*|ruby|bash|sh|pwsh)(\.exe)?\s+["'][^"']+\.\w+["']/i;
 
 // The parts of a command that can run something. Quoted text is left out first: a commit message
 // that names "the build" runs nothing.
 const runningParts = (command) =>
   String(command || '').slice(0, 4000).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""').split(/&&|\|\||[;|\n]/).filter((part) => !RUNS_NOTHING.test(part.trim()));
 
+// The same parts with their quoted text kept, for a script path in quotes. A separator inside
+// quotes starts no new part.
+const typedParts = (command) =>
+  String(command || '').slice(0, 4000).replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, (quoted) => quoted.replace(/[;|&\n]/g, '_')).split(/&&|\|\||[;|\n]/);
+
 // True when one part of the command runs the product or a check.
-export const runsSomething = (command) => runningParts(command).some((part) => RUNS.test(part));
-// True when one part of the command runs the layout check, by itself or inside a Playwright run.
-export const runsLayoutCheck = (command) => runningParts(command).some((part) => LAYOUT_CHECK.test(part));
+export const runsSomething = (command) => runningParts(command).some((part) => RUNS.test(part)) || typedParts(command).some((part) => RUNS_QUOTED_SCRIPT.test(part));
+// True when one part of the command runs the layout check, by itself or inside a Playwright run,
+// or one of taste-skill's own browser checks.
+export const runsLayoutCheck = (command) =>
+  runningParts(command).some((part) => LAYOUT_CHECK.test(part)) || typedParts(command).some((part) => /^\s*node(\.exe)?\s/i.test(part) && TASTE_CHECK.test(part));
 export const opensBrowser = (tool) => OPENS_A_BROWSER.test(String(tool || ''));
 
 // Marks code as changed: what was run before no longer proves anything.

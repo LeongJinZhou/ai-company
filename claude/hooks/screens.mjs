@@ -1,6 +1,6 @@
 // Guards B and C: what counts as a screen file, and what a session must do around one.
-// B: before the first change to a screen, the design skill and the project's own look
-// (docs/DESIGN.md) must have been read. C: after a change, the layout check must run and the
+// B: before the first change to a screen, the design skill, the project's own look
+// (docs/DESIGN.md) and the skills the screen is built with must have been read. C: after a change, the layout check must run and the
 // pictures must be looked at before the session says it is finished.
 import { dirname, join } from 'node:path';
 
@@ -28,18 +28,41 @@ export function designDocFor(file, exists) {
   return '';
 }
 
+// The skills from outside that a screen is built with. Anthropic's frontend-design: every screen.
+// A project names the others in its docs/DESIGN.md, on the line "Built with: a, b"
+// (a public page adds taste-skill). A name is the skill's folder: <name>/SKILL.md.
+const EVERY_SCREEN = ['frontend-design'];
+const BUILT_WITH = /^[-*\s]*Built with:\s*([a-z0-9][a-z0-9-]*(?:\s*,\s*[a-z0-9][a-z0-9-]*)*)/im;
+
+export const skillName = (path) => slashes(path).match(/\/([a-z0-9][a-z0-9-]*)\/SKILL\.md$/i)?.[1].toLowerCase() || '';
+export function builtWith(designDoc) {
+  const named = String(designDoc || '').match(BUILT_WITH)?.[1].toLowerCase().split(/\s*,\s*/) || [];
+  return [...new Set([...EVERY_SCREEN, ...named])];
+}
+
 // What is still unread before this screen may change: a list of files, empty when the change may go on.
-export function unreadBeforeScreen(file, state, exists, skillFile) {
+// `world` is what the guard may look at: exists(path), read(path), skillFile (the design skill) and
+// findSkill(name), which answers '' for a skill this laptop does not have: there is nothing to read then.
+export function unreadBeforeScreen(file, state, world) {
   const unread = [];
-  if (!state.design) unread.push(skillFile);
-  const doc = designDocFor(file, exists);
+  if (!state.design) unread.push(world.skillFile);
+  const doc = designDocFor(file, world.exists);
   if (doc && !state.docs?.[slashes(doc).toLowerCase()]) unread.push(doc);
+  for (const name of builtWith(doc ? world.read(doc) : '')) {
+    const skill = state.skills?.[name] ? '' : world.findSkill(name);
+    if (skill && !isDesignSkill(skill)) unread.push(skill);
+  }
   return unread;
 }
 
+const whatItIs = (path) => {
+  if (isDesignDoc(path)) return 'this product\'s look and every correction of it the founder gave';
+  return isDesignSkill(path) ? 'the design skill' : `the ${skillName(path)} skill, which this screen is built with`;
+};
+
 export const screenGateMessage = (file, unread) =>
   `Guard: ${slashes(file)} is a screen. Before the first change to a screen, read ` +
-  unread.map((path) => `${slashes(path)} (${isDesignDoc(path) ? 'this product\'s look and every correction of it the founder gave' : 'the design skill'})`).join(' and ') +
+  unread.map((path) => `${slashes(path)} (${whatItIs(path)})`).join(' and ') +
   '. Then make the change again.';
 
 // Marks a screen as changed: the check and the look that came before no longer count.
@@ -53,5 +76,5 @@ export const screensVerified = (state) => !state.screens?.length || (state.check
 export const finishGateMessage = (state) =>
   `Guard: this session changed ${state.screens.length === 1 ? 'a screen' : 'screens'} (${state.screens.slice(0, 5).join(', ')}) and has not ` +
   `${state.checked ? '' : 'run the layout check'}${state.checked || state.looked ? '' : ' or '}${state.looked ? '' : 'looked at a picture of the result'}. ` +
-  'Run `node e2e/support/layout-check.mjs <url>` (copy it from ~/.claude/templates/layout-check.mjs once), open the phone and the laptop picture, fix what is wrong. ' +
+  'Run `node e2e/support/layout-check.mjs <url>` (copy it from ~/.claude/templates/layout-check.mjs once; a page built with taste-skill: its `gate.mjs`), open the phone and the laptop picture, fix what is wrong. ' +
   'If this screen cannot be opened in a browser, or the screen work is not finished in this turn, say that plainly in your report instead.';
