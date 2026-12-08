@@ -210,9 +210,10 @@ test('a lesson with a rule line shows up once, or refuses every time', () => {
   assert.deepEqual(problems, ['"when: run [unclosed" is not a valid pattern']);
 
   // A pattern that matches almost anything would refuse every command or every edit: it is reported and not used.
-  const wide = parseLessons('- Never.\n  block: run .*\n  block: edit .\n  block: run \\bcrontab\\b\n');
+  // A reminder may be broad: it is shown once and refuses nothing.
+  const wide = parseLessons('- Never.\n  block: run .*\n  block: edit .\n  block: run \\bcrontab\\b\n  when: edit \\.(jsx?|tsx?)$\n');
   assert.deepEqual(wide.problems, ['"block: run .*" matches almost anything', '"block: edit ." matches almost anything']);
-  assert.deepEqual(wide.rules.map((r) => r.pattern.source), ['\\bcrontab\\b']);
+  assert.deepEqual(wide.rules.map((r) => r.pattern.source), ['\\bcrontab\\b', '\\.(jsx?|tsx?)$']);
   // A lessons file is never held back by a lesson, so a bad rule can always be taken out again.
   const locked = parseLessons('- Never touch notes.\n  block: edit \\.md$\n').rules;
   assert.ok(beforeTool(call('Edit', { file_path: '/proj/docs/notes.md' }), {}, world([], locked)).deny);

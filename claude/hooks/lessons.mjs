@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 const RULE = /^\s+(when|block):\s+(run|edit)\s+(.+?)\s*$/;
 // A pattern that matches these matches almost anything. As a `block:` it would refuse every
-// command or every edit in every project, so such a rule is not used at all.
+// command or every edit in every project, so such a `block:` is not used at all.
 const TOO_BROAD = ['', 'a', 'ls', 'src/index.js'];
 // The lessons files themselves are never held back: a bad rule must stay removable.
 const LESSONS_FILE = /\/skills\/lessons\/[^/]+\.md$/i;
@@ -31,7 +31,8 @@ export function parseLessons(text) {
         } catch {
           problems.push(`"${line.trim()}" is not a valid pattern`);
         }
-        if (pattern && TOO_BROAD.some((text) => pattern.test(text))) problems.push(`"${line.trim()}" matches almost anything`);
+        // Only a `block:` can lock a session out; a broad `when:` is a reminder shown once.
+        if (pattern && rule[1] === 'block' && TOO_BROAD.some((text) => pattern.test(text))) problems.push(`"${line.trim()}" matches almost anything`);
         else if (pattern) rules.push({ kind: rule[1], on: rule[2], pattern, lesson: lesson.join(' ') });
       }
     } else if (line.startsWith('- ')) lesson = [line.slice(2).trim()];
