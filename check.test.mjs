@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { commitsBehind, lessonsProblems, linkProblems, problems, rows, runs, settingsProblems, toolProblems, tools } from './check.mjs';
+import { commitsBehind, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, rows, ruleProblems, runs, settingsProblems, toolProblems, tools } from './check.mjs';
+import { guardHooks, withGuards } from './settings-merge.mjs';
 
 const here = (p) => join(import.meta.dirname, p);
 const read = (p) => readFileSync(here(p), 'utf8');
@@ -167,6 +168,31 @@ test('every laptop gets the same settings, connections and tools as the first on
     /A key you delete is added again on the next update/, /the Sentry MCP server/, /claude mcp remove sentry -s user/,
   ]);
   assert.doesNotMatch(section(read('README.md'), 'Install'), /Merge `claude\/settings-additions\.json`/);
+});
+
+test('the check fails on a laptop whose guards are off, do not answer, or hold a broken lesson rule', (t) => {
+  const wanted = guardHooks('/kit');
+  const yes = () => true;
+  assert.deepEqual(guardProblems(withGuards({}, wanted), wanted, yes), []);
+  assert.deepEqual(guardProblems({}, wanted, yes), ['PreToolUse', 'UserPromptSubmit', 'Stop', 'SubagentStop'].map((event) => `settings.json: the guard for ${event} is not switched on; run bash update.sh`));
+  // Switched on in the settings is not enough: the guard file is run once and must refuse.
+  assert.deepEqual(guardProblems(withGuards({}, wanted), wanted, () => false), ['guards: claude/hooks/guard.mjs does not refuse a file write through the shell; run node --test in the ai-company folder']);
+  // Settings that cannot be read are reported once, by settingsProblems.
+  assert.deepEqual(guardProblems(null, wanted, yes), []);
+  assert.equal(guardAnswers(), true, 'the kit\'s own guard does not refuse a shell write');
+
+  const dir = mkdtempSync(join(tmpdir(), 'kit-guard-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  writeFileSync(join(dir, 'silent.mjs'), '// a guard that says nothing\n');
+  assert.equal(guardAnswers(join(dir, 'silent.mjs')), false);
+  assert.equal(guardAnswers(join(dir, 'missing.mjs')), false);
+
+  writeFileSync(join(dir, 'kit.md'), '- A lesson.\n  when: run \\btar\\b\n');
+  writeFileSync(join(dir, 'SKILL.md'), '- Mine.\n  block: edit [unclosed\n');
+  assert.deepEqual(ruleProblems(dir), ['lessons: SKILL.md: "block: edit [unclosed" is not a valid pattern']);
+  all(read('check.mjs'), [/guardProblems\(settings, guardHooks\(\), guardAnswers\)/, /ruleProblems\(join\(dest, 'skills', 'lessons'\)\)/]);
+  // update.sh switches the guards on through the settings merge; nobody edits settings.json by hand.
+  assert.match(read('settings-merge.mjs'), /withGuards\(merge\(current, wanted\), guards\)/);
 });
 
 test('the check knows when this copy is behind GitHub', () => {

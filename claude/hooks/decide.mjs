@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lessonKey, loadRules, matching } from './lessons.mjs';
+import { codeChanged, codeWasRun, isCode, opensBrowser, runsSomething, unrunMessage } from './ran.mjs';
 import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, slashes, unreadBeforeScreen } from './screens.mjs';
 import { shellWrite, shellWriteMessage } from './shell-write.mjs';
 import { forgetOldSessions, readState, stateFile, writeState } from './state.mjs';
@@ -36,17 +37,19 @@ export function beforeTool(input, state, world) {
     const hits = matching(world.rules, 'run', command);
     const block = hits.find((rule) => rule.kind === 'block');
     if (block) return { deny: `Guard: refused by a lesson. ${block.lesson}` };
-    return remind(hits, RUNS_LAYOUT_CHECK.test(command) ? { ...state, checked: true } : state);
+    const ran = runsSomething(command) ? { ...state, ran: true } : state;
+    return remind(hits, RUNS_LAYOUT_CHECK.test(command) ? { ...ran, checked: true } : ran);
   }
   if (EDITORS.has(tool)) {
     const file = args.file_path || args.notebook_path || '';
     const hits = matching(world.rules, 'edit', slashes(file));
     const block = hits.find((rule) => rule.kind === 'block');
     if (block) return { deny: `Guard: refused by a lesson. ${block.lesson}` };
-    if (!isScreen(file)) return remind(hits, state);
+    const changed = isCode(file) ? codeChanged(state, file) : state;
+    if (!isScreen(file)) return remind(hits, changed);
     const unread = unreadBeforeScreen(file, state, world.exists, world.skillFile);
     if (unread.length) return { deny: screenGateMessage(file, unread) };
-    return remind(hits, screenChanged(state, file));
+    return remind(hits, screenChanged(changed, file));
   }
   if (tool === 'Read') {
     const file = args.file_path || '';
@@ -58,14 +61,19 @@ export function beforeTool(input, state, world) {
   if (tool === 'Skill') return { state: args.skill === 'design' ? { ...state, design: true } : state };
   // A screenshot taken in a browser is a look at the result too.
   const looked = /screenshot/i.test(tool) || (/__computer$/.test(tool) && /^(screenshot|zoom)$/.test(args.action || ''));
-  return { state: looked ? { ...state, looked: true } : state };
+  const seen = looked ? { ...state, looked: true } : state;
+  return { state: looked || opensBrowser(tool) ? { ...seen, ran: true } : seen };
 }
 
 // Decides whether a session may finish. Returns { block } with the reason, or { state }.
-// The gate speaks once for each round of screen changes: a session that answered it may finish.
+// The gates speak once for each round of changes: a session that was sent back and answered may finish.
 export function beforeStop(input, state) {
-  if (!input.stop_hook_active && !screensVerified(state)) return { block: finishGateMessage(state) };
-  return { state: state.screens?.length ? { ...state, screens: [], checked: false, looked: false } : state };
+  if (!input.stop_hook_active) {
+    const open = [codeWasRun(state) ? '' : unrunMessage(state), screensVerified(state) ? '' : finishGateMessage(state)].filter(Boolean);
+    if (open.length) return { block: open.join('\n') };
+  }
+  const changed = state.screens?.length || state.code?.length;
+  return { state: changed ? { ...state, screens: [], checked: false, looked: false, code: [], ran: false } : state };
 }
 
 // The text Claude Code gets back for one event ('' for nothing to say). `configDir` is ~/.claude.

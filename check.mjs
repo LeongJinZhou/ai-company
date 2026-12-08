@@ -4,7 +4,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { additions, missing, readSettings } from './settings-merge.mjs';
+import { parseLessons } from './claude/hooks/lessons.mjs';
+import { additions, guardHooks, guardsMissing, missing, readSettings } from './settings-merge.mjs';
 
 const kit = dirname(fileURLToPath(import.meta.url));
 const dest = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
@@ -28,6 +29,36 @@ export const runs = (command) => {
 export function settingsProblems(current, wanted) {
   if (current === null) return ['settings.json: cannot be read as a JSON object; repair the file, then run bash update.sh'];
   return missing(current, wanted).map((key) => `settings.json: ${key} is missing; run bash update.sh`);
+}
+
+// True when the guard file, run the way Claude Code runs it, refuses a file write through the shell.
+// A guard that is switched on but answers nothing would look fine in the settings and guard nothing.
+export function guardAnswers(guardFile = join(kit, 'claude', 'hooks', 'guard.mjs')) {
+  const event = { hook_event_name: 'PreToolUse', session_id: 'check', tool_name: 'Bash', tool_input: { command: 'echo x > a.txt' } };
+  try {
+    const out = execSync(`node "${guardFile}"`, { cwd: kit, input: JSON.stringify(event), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], timeout: 20000 });
+    return JSON.parse(out).hookSpecificOutput.permissionDecision === 'deny';
+  } catch {
+    return false;
+  }
+}
+
+// One problem line for each guard that is not switched on in this machine's settings, and one when the guard file does not answer.
+export function guardProblems(settings, wanted, answers) {
+  const out = settings === null ? [] : guardsMissing(settings, wanted).map((event) => `settings.json: the guard for ${event} is not switched on; run bash update.sh`);
+  if (!answers()) out.push('guards: claude/hooks/guard.mjs does not refuse a file write through the shell; run node --test in the ai-company folder');
+  return out;
+}
+
+// One problem line for each "when:" or "block:" line of a lessons file that the guards cannot use.
+export function ruleProblems(folder) {
+  return ['kit.md', 'SKILL.md'].flatMap((name) => {
+    try {
+      return parseLessons(readFileSync(join(folder, name), 'utf8')).problems.map((problem) => `lessons: ${name}: ${problem}`);
+    } catch {
+      return [];
+    }
+  });
 }
 
 // One problem line for each file of the kit's linked folders that this machine's config folder lacks.
@@ -115,7 +146,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (readFileSync(handbook, 'utf8') !== readFileSync(join(kit, 'claude', 'CLAUDE.md'), 'utf8')) {
     bad.push('CLAUDE.md: differs from the repo copy');
   }
-  bad.push(...settingsProblems(readSettings(join(dest, 'settings.json')), additions()));
+  const settings = readSettings(join(dest, 'settings.json'));
+  bad.push(...settingsProblems(settings, additions()));
+  bad.push(...guardProblems(settings, guardHooks(), guardAnswers));
+  bad.push(...ruleProblems(join(dest, 'skills', 'lessons')));
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }
@@ -127,7 +161,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error('FAIL\n' + bad.map((b) => '  ' + b).join('\n'));
     process.exit(1);
   }
-  console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings and tools in place.`);
+  console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {

@@ -4,6 +4,7 @@
 //   A  a file write through the shell is refused
 //   B  a screen file cannot change before the design skill and docs/DESIGN.md were read
 //   C  a session that changed a screen cannot finish before the layout check ran and a picture was looked at
+//   D  a session that changed code cannot finish before it ran something after the last change
 //   lessons with a "when:" or "block:" line show up, or refuse, at the moment they matter
 //   every message of the founder carries one line: a correction is written down first
 // This file only runs; the decisions are in decide.mjs.

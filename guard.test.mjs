@@ -8,6 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CORRECTION_REMINDER, beforeStop, beforeTool } from './claude/hooks/decide.mjs';
 import { loadRules, parseLessons } from './claude/hooks/lessons.mjs';
+import { isCode, runsSomething } from './claude/hooks/ran.mjs';
 import { designDocFor, isScreen } from './claude/hooks/screens.mjs';
 import { shellWrite } from './claude/hooks/shell-write.mjs';
 import { forgetOldSessions, stateFile } from './claude/hooks/state.mjs';
@@ -128,6 +129,33 @@ test('guard C: a session that changed a screen cannot finish before the check ra
   const answered = beforeStop({ ...stop, stop_hook_active: true }, { screens: ['/proj/a.css'], checked: false, looked: false });
   assert.equal(answered.block, undefined);
   assert.deepEqual(answered.state.screens, []);
+});
+
+test('guard D: a session that changed code cannot finish before it ran something after the last change', () => {
+  for (const file of ['src/server.ts', 'app/Http/Kernel.php', 'package.json', 'C:\\kit\\.claude\\worktrees\\x\\check.mjs', 'src/App.tsx']) assert.ok(isCode(file), file);
+  for (const file of ['README.md', 'docs/SPEC.md', 'CHANGELOG.md', 'public/logo.png', '.claude/settings.json', 'C:\\Users\\me\\AppData\\Local\\Temp\\s.mjs']) assert.ok(!isCode(file), file);
+  for (const command of ['npm test', 'node --test guard.test.mjs', 'vendor/bin/phpunit', 'npx playwright test', 'npm run build', 'php artisan migrate', 'curl -s http://localhost:3000/health', 'node scripts/seed.mjs', 'python tools/zip-dir.py out']) {
+    assert.ok(runsSomething(command), command);
+  }
+  for (const command of ['git status', 'ls -la', 'git commit -m "feat: add the build step"', 'cat src/server.ts', 'git diff --stat']) assert.ok(!runsSomething(command), command);
+
+  const stop = { hook_event_name: 'Stop', session_id: 's1', stop_hook_active: false };
+  let state = beforeTool(call('Edit', { file_path: '/proj/src/server.ts' }), {}, world()).state;
+  assert.match(beforeStop(stop, state).block, /changed code \(\/proj\/src\/server\.ts\) and ran nothing after the last change/);
+  // Looking at git is not running the product.
+  state = beforeTool(call('Bash', { command: 'git status' }), state, world()).state;
+  assert.ok(beforeStop(stop, state).block);
+  state = beforeTool(call('Bash', { command: 'npm test' }), state, world()).state;
+  assert.equal(beforeStop(stop, state).block, undefined);
+  // A change after the run makes the run old; opening the page in a browser is a run too.
+  state = beforeTool(call('Write', { file_path: '/proj/src/server.ts' }), state, world()).state;
+  assert.ok(beforeStop(stop, state).block);
+  state = beforeTool(call('mcp__playwright__browser_navigate', { url: 'http://localhost:3000' }), state, world()).state;
+  assert.equal(beforeStop(stop, state).block, undefined);
+  // A session that only wrote notes may finish, and the gate speaks once.
+  assert.equal(beforeStop(stop, beforeTool(call('Write', { file_path: '/proj/docs/STATUS.md' }), {}, world()).state).block, undefined);
+  const answered = beforeStop({ ...stop, stop_hook_active: true }, { code: ['/proj/a.ts'], ran: false });
+  assert.deepEqual([answered.block, answered.state.code], [undefined, []]);
 });
 
 test('a lesson with a rule line shows up once, or refuses every time', () => {
