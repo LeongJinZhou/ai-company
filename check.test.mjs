@@ -400,11 +400,11 @@ test('screens are built with frontend-design, and public pages with taste-skill 
     /^## 0\. The skills a screen is built with$/m, /a guard refuses the change until you\s+have/,
     /Every screen: Anthropic's frontend-design/, /plugins\/cache\/claude-plugins-official\/frontend-design\/\*\/skills\/frontend-design\/SKILL\.md/,
     /A public page \(landing, company, product, shop, portfolio\): taste-skill\s+too/, /plugins\/cache\/taste-skill\/taste-skill\/\*\/skills\/taste-skill\/SKILL\.md/,
-    /its gate is the layout check; report its `GATE:` line/, /A screen behind a login \(form, table, dashboard\): no taste-skill/,
+    /too, for its rules; its own section 4 \(the run\) only on the founder's word/, /A screen behind a login \(form, table, dashboard\): no taste-skill/,
     /on its line "Built with:"/, /the founder's corrections in docs\/DESIGN\.md, then its\s+direction, then taste-skill, then frontend-design, then this file/,
   ]);
   assert.match(read('claude/templates/DESIGN.md'), /^- Built with: frontend-design$/m);
-  all(read('claude/agents/frontend-dev.md'), [/Anthropic's frontend-design for every\s+screen/, /taste-skill as well for a public page, and then its whole run/, /its `GATE:` line/]);
+  all(read('claude/agents/frontend-dev.md'), [/Anthropic's frontend-design for every\s+screen/, /taste-skill's rules as well for a public page/, /on a page from taste-skill's run\s+its gate is the layout check/, /its `GATE:` line/]);
   // Seen in the first trial: a builder passed taste-skill's gate by waiving its last FAIL, and reported a page it called empty itself.
   all(read('claude/agents/frontend-dev.md'), [/A passed check is not a finished screen/, /fix that before you report/, /Never waive a check to\s+reach a pass/]);
   all(read('claude/agents/ux-reviewer.md'), [/Read what the builder had to read/, /frontend-design's list of looks that read as generated/, /run its `consistency\.mjs --quick` once/, /for each waiver in `\.taste-skill\/waivers\.json`\s+say whether its reason holds/]);
@@ -416,6 +416,32 @@ test('screens are built with frontend-design, and public pages with taste-skill 
   const lacking = screenSkillProblems((name) => (name === 'taste-skill' ? '' : '/somewhere/SKILL.md'));
   assert.equal(lacking.length, 1);
   assert.match(lacking[0], /^taste-skill skill: .*run bash update\.sh$/);
+});
+
+// The founder called the first trial page slow, costly and AI-made: one page from taste-skill's whole
+// run, by a builder agent and a reviewer, cost about 500,000 tokens. A new look now starts from real
+// material, the founder picks it from rough pictures, the lead builds it, and that run is by order only.
+// The handbook is at its size budget: it names the pick in one line, the design skill holds the how.
+test('a new look starts from something real, the founder picks it, and the lead builds it', () => {
+  const md = read('claude/CLAUDE.md');
+  assert.match(section(md, '2\\. Decide'), /"Only the founder decides", or\s+for the pick of a new look \(design skill\)/);
+  all(read('claude/skills/design/SKILL.md'), [
+    /A new look \(new product, redesign\) starts from something real: the\s+founder's link, screenshot, photographs, logo and text/, /`~\/\.claude\/vendor\/awesome-design-md`, named/,
+    /The founder\s+picks it from 2 or 3 rough pictures of the first screen, each a different\s+direction/, /Never invent a second look/,
+  ]);
+  // Found by the review: three texts still told the lead to build every screen at once, or never to offer a choice.
+  assert.match(section(md, '1\\. Study'), /No question lists; one choice round: a new look/);
+  all(read('claude/skills/brief-to-spec/SKILL.md'), [
+    /The look of a new product is the\s+one pick the founder makes, from rough pictures/,
+    /its screens\s+and the line "Picked:" wait for the founder's pick; build the rest meanwhile/,
+  ]);
+  assert.match(read('claude/skills/new-project/SKILL.md'), /The screens of a new look wait for the founder's pick from the rough pictures/);
+  assert.match(read('claude/agents/frontend-dev.md'), /no look \(no docs\/DESIGN\.md and no screens to\s+match\)/);
+  all(read('claude/templates/DESIGN.md'), [/^- Starts from: /m, /^- Picked: /m]);
+  all(read('claude/agents/frontend-dev.md'), [/You build inside the look docs\/DESIGN\.md holds/, /A new look is the lead's\s+work/, /stop and report that/, /once, at the end/]);
+  all(read('claude/agents/ux-reviewer.md'), [/leaving out\s+what only its kit can give/, /A page from\s+taste-skill's run \(it has a `\.taste-skill` folder\)/]);
+  assert.match(read('claude/rules/skill-map.md'), /its rules, and its run only on the founder's word/);
+  assert.match(read('claude/hooks/screens.mjs'), /a page from the taste-skill run: its `gate\.mjs`/);
 });
 
 // Counted over 21 days of logs: 7 of 60 screen sessions read a design skill, because it sat in a

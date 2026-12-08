@@ -23,7 +23,8 @@ timings); edge cases (forgot, duplicate, cancelled, offline, cheating);
 reports and outputs; scale; integrations; hosting; look and theme.
 Do not ask the founder to choose. Record every choice in section 9.
 Only a choice that leads to two different products goes to the founder, as
-one line in the plan with your pick first.
+one line in the plan with your pick first. The look of a new product is the
+one pick the founder makes, from rough pictures (handbook, step 2).
 Size the spec by the scope: a small tool or script gets one page.
 
 ## Step 3: Write docs/SPEC.md
@@ -50,4 +51,6 @@ the project has screens, no row "just in case"). Do not wait for a yes:
 write the skills list into the project CLAUDE.md under `## Skills`, fill
 docs/DESIGN.md from `~/.claude/templates/DESIGN.md` when the project has
 screens, and start building the first slice. Wait only when the plan holds
-a thing the handbook leaves to the founder.
+a thing the handbook leaves to the founder. A new look also shows 2 or 3
+rough pictures of the first screen (design skill, section 1): its screens
+and the line "Picked:" wait for the founder's pick; build the rest meanwhile.

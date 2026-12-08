@@ -27,7 +27,7 @@ plugin "just in case".
 | Task is about | Enable | Notes |
 |---|---|---|
 | Every screen | none: read the file | frontend-design@claude-plugins-official, Anthropic's own; the design skill (section 0) names its file; a guard waits for the read |
-| A public page: landing, company, product, shop, portfolio | none: read the file | taste-skill@taste-skill; its whole run and its gate; the design skill (section 0) names its file |
+| A public page: landing, company, product, shop, portfolio | none: read the file | taste-skill@taste-skill; its rules, and its run only on the founder's word; the design skill (section 0) names its file |
 | UI look and feel, design polish | impeccable@impeccable | after the own design skill, for more polish |
 | Design systems, palettes, UX rules | ui-ux-pro-max@ui-ux-pro-max-skill | |
 | Marketing: copy, SEO, CRO, pricing, launches | marketing-skills@marketingskills | |

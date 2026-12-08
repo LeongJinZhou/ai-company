@@ -25,7 +25,7 @@ talks to the founder, decides in the founder's place and does the work.
   report.
 - Use the lessons skill when a project starts, or when the task is of a
   kind it names.
-- Never interview the founder. No question lists, no multiple-choice rounds.
+- Never interview the founder. No question lists; one choice round: a new look.
 
 ### 2. Decide: one short plan, then build
 At most 15 lines, in plain words:
@@ -42,7 +42,8 @@ At most 15 lines, in plain words:
 - Skills: the skill files this work will use.
 Show the plan and build at once; do not wait for a yes. The founder may
 change a line while you work: change that line, do not plan again from zero.
-Wait only when the plan holds a thing from "Only the founder decides".
+Wait only when the plan holds a thing from "Only the founder decides", or
+for the pick of a new look (design skill).
 A small order (a fix, a wording change, one clear tweak) needs no plan: do
 it and show it.
 If two readings lead to two different products, build your pick and name
@@ -63,8 +64,7 @@ the other in the plan. Never ask what the project or the web can answer.
 - A new project with a database or a login: architect reviews the data
   model in docs/SPEC.md once, before any code.
 - Read the plan's skill files before writing. Any screen: the design skill
-  and the project's docs/DESIGN.md, then frontend-standards; impeccable
-  (skill map) for more polish.
+  and the project's docs/DESIGN.md, then frontend-standards.
   Server code: backend-standards and security-checklist.
 - Screens fit the product. Motion where it helps (a state change, feedback,
   the product's own moment), none where it distracts (login, forms,

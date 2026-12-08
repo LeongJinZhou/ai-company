@@ -80,5 +80,5 @@ export const screensVerified = (state) => !state.screens?.length || (state.check
 export const finishGateMessage = (state) =>
   `Guard: this session changed ${state.screens.length === 1 ? 'a screen' : 'screens'} (${state.screens.slice(0, 5).join(', ')}) and has not ` +
   `${state.checked ? '' : 'run the layout check'}${state.checked || state.looked ? '' : ' or '}${state.looked ? '' : 'looked at a picture of the result'}. ` +
-  'Run `node e2e/support/layout-check.mjs <url>` (copy it from ~/.claude/templates/layout-check.mjs once; a page built with taste-skill: its `gate.mjs`), open the phone and the laptop picture, fix what is wrong. ' +
+  'Run `node e2e/support/layout-check.mjs <url>` (copy it from ~/.claude/templates/layout-check.mjs once; a page from the taste-skill run: its `gate.mjs`), open the phone and the laptop picture, fix what is wrong. ' +
   'If this screen cannot be opened in a browser, or the screen work is not finished in this turn, say that plainly in your report instead.';
