@@ -13,7 +13,7 @@ screen; taste-skill's rules as well for a public page) and, when the project
 has one, its docs/DESIGN.md: a guard refuses the change until you have.
 You build inside the look docs/DESIGN.md holds. A new look is the lead's
 work: when the project has no look (no docs/DESIGN.md and no screens to
-match), stop and report that.
+match), or the task is a redesign, stop and report that.
 Before you report, run the layout check and look at the phone
 and the laptop picture, once, at the end; on a page from taste-skill's run
 its gate is the layout check.
