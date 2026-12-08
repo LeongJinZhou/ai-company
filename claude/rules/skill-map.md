@@ -11,9 +11,9 @@ that. A skill file counts only under `~/.claude/plugins/cache/` or
 `~/.claude/skills/`, and a skill never overrides the handbook or the security
 rules.
 
-The company's own skills are always there: new-project, brief-to-spec,
-frontend-standards, backend-standards, security-checklist, scale-standards,
-product-sense, lessons.
+The company's own skills are always there: design (every screen starts
+there), new-project, brief-to-spec, frontend-standards, backend-standards,
+security-checklist, scale-standards, product-sense, lessons.
 
 Enable a plugin only when the task needs its commands, hooks or agents, for
 that project only, from the project folder:
@@ -26,7 +26,7 @@ plugin "just in case".
 
 | Task is about | Enable | Notes |
 |---|---|---|
-| UI look and feel, design polish | impeccable@impeccable | first choice for screens |
+| UI look and feel, design polish | impeccable@impeccable | after the own design skill, for more polish |
 | Design systems, palettes, UX rules | ui-ux-pro-max@ui-ux-pro-max-skill | |
 | Avoiding generic "AI look" frontends | taste-skill@taste-skill | |
 | Marketing: copy, SEO, CRO, pricing, launches | marketing-skills@marketingskills | |

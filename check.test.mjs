@@ -68,7 +68,7 @@ test('the core stays small: heavy plugins are off but can be found', () => {
     assert.equal(state[id], 'off', id);
     assert.ok(map.includes(`| ${id} |`), `skill map has no row for ${id}`);
   }
-  assert.match(map, /\| impeccable@impeccable \| first choice for screens \|/);
+  assert.match(map, /\| impeccable@impeccable \| after the own design skill, for more polish \|/);
   assert.match(map, /counts only under `~\/\.claude\/plugins\/cache\/` or\s+`~\/\.claude\/skills\/`/);
   assert.match(map, /never overrides the handbook or the security\s+rules/);
 });
@@ -223,7 +223,8 @@ test('agents, skills and templates agree with the handbook', () => {
   for (const file of files) {
     const text = read(file);
     for (const [, name] of text.matchAll(/docs\/([A-Z]+\.md)/g)) {
-      if (name === 'SPEC.md' || name === 'STATUS.md' || name === 'HISTORY.md') continue;
+      // DESIGN.md is the lead's too: written before the first screen, from the template of that name.
+      if (name === 'SPEC.md' || name === 'STATUS.md' || name === 'HISTORY.md' || name === 'DESIGN.md') continue;
       assert.ok(writer[name], `${file} names docs/${name}, which nothing writes`);
     }
     // Outside its writer, such a doc may only be named as something a project may have.
@@ -331,30 +332,46 @@ test('README has the banner, the CI badge and three diagrams', () => {
   assert.equal((readme.match(/```mermaid/g) || []).length, 3);
 });
 
-test('README diagram 2 shows the five steps and the one yes', () => {
+test('README diagrams show the five steps, a plan that is built at once, and the guards', () => {
   const blocks = [...read('README.md').matchAll(/```mermaid([\s\S]*?)```/g)].map((m) => m[1]);
   assert.equal(blocks.length, 3);
-  all(blocks[1], [/1\. Study/, /2\. Propose/, /Founder says yes\?/, /3\. Build/, /4\. Check/, /fast, by the lead alone/, /Push live, on the founder's word/, /every test, then independent reviewers/, /5\. Show/, /only on the founder's word/, /Production/, /full sweep of the whole product/]);
+  // The founder is asked only on the side path: when the plan holds a thing only the founder decides.
+  all(blocks[1], [
+    /1\. Study/, /2\. Decide/, /shown, then built at once/, /holds a thing only the founder decides" \.-> Y\{"Founder says yes\?"\}/, /3\. Build/, /in small parts/,
+    /4\. Check/, /fast, by the lead alone/, /Push live, before a merge/, /every test, then independent reviewers/, /5\. Show/,
+    /Commit, push, merge: the lead/, /Production, on the founder's word/, /full sweep of the whole product/,
+  ]);
+  all(blocks[0], [/then only looks/, /Guards \(hooks\), always on/, /switching a guard off/]);
   assert.doesNotMatch(read('README.md'), /founder-proxy|\bTiny\b|\bRisky\b/);
 });
 
 test('handbook has the five steps, in order', () => {
   const md = read('claude/CLAUDE.md');
-  const heads = ['### 1. Study', '### 2. Propose: one short plan, one yes', '### 3. Build', '### 4. Check yourself, before the founder sees it', '### 5. Show'];
+  const heads = ['### 1. Study', '### 2. Decide: one short plan, then build', '### 3. Build', '### 4. Check yourself, before the founder sees it', '### 5. Show'];
   const at = heads.map((h) => md.indexOf(`\n${h}\n`));
   for (const [i, pos] of at.entries()) assert.ok(pos > 0, `handbook lacks "${heads[i]}"`);
   assert.deepEqual([...at].sort((a, b) => a - b), at);
 });
 
-test('the founder is never interviewed and says yes once', () => {
+// Since 2.1.0 the founder only looks: the plan is shown and built at once, and the lead waits
+// only for what "Only the founder decides" names.
+test('the founder is never interviewed, and the lead decides and builds at once', () => {
   const md = read('claude/CLAUDE.md');
   all(section(md, '1\\. Study'), [/Never interview the founder/, /Run it and look at it as it is today/, /what the founder did not say but the product needs/]);
-  all(section(md, '2\\. Propose'), [
+  all(section(md, '2\\. Decide'), [
     /At most 15 lines/, /mark each\s+"added"/, /what must stay on the server/, /Left out, and why/, /Skills: the skill files this work will use/,
-    /wait for the founder's yes/, /do not plan again from zero/, /A small order [^.]* needs no plan/, /That is the only kind of question/,
+    /Show the plan and build at once; do not wait for a yes/, /Wait only when the plan holds a thing from "Only the founder decides"/,
+    /do not plan again from zero/, /A small order [^.]* needs no plan/, /build your pick and name\s+the other in the plan/, /Never ask what the project or the web can answer/,
   ]);
   const bts = read('claude/skills/brief-to-spec/SKILL.md');
-  all(bts, [/Do not ask the founder to choose/, /without interviewing the founder/, /^10\. Slices/m, /^11\. Look and theme/m, /never drop section 7/, /under\s+`## Skills`/, /Wait for the founder's yes/]);
+  all(bts, [
+    /Do not ask the founder to choose/, /without interviewing the founder/, /^10\. Slices/m, /^11\. Look and theme/m, /never drop section 7/, /under `## Skills`/,
+    /Do not wait for a yes/, /Wait only when the plan holds\s+a thing the handbook leaves to the founder/,
+  ]);
+  assert.match(read('claude/skills/new-project/SKILL.md'), /shown to the founder and built at once/);
+  for (const file of ['claude/skills/brief-to-spec/SKILL.md', 'claude/skills/new-project/SKILL.md', 'claude/agents/planner.md']) {
+    assert.doesNotMatch(read(file), /founder's yes/, `${file} still waits for a yes to the plan`);
+  }
   assert.doesNotMatch(bts, /questions per round|multiple-choice/);
   assert.match(read('claude/skills/new-project/SKILL.md'), /## Skills/);
   assert.match(read('claude/templates/project-CLAUDE.md'), /^## Skills/m);
@@ -363,13 +380,37 @@ test('the founder is never interviewed and says yes once', () => {
 test('every screen gets a design skill, fitting motion and every state', () => {
   const md = read('claude/CLAUDE.md');
   all(section(md, '3\\. Build'), [
-    /Any screen: a design skill\s+from the skill map \(impeccable first\) and frontend-standards/, /Read the plan's skill files before writing/,
+    /Any screen: the design skill\s+and the project's docs\/DESIGN\.md, then frontend-standards/, /Read the plan's skill files before writing/,
     /Motion where it helps/, /none where it distracts \(login, forms,\s+settings\)/, /hover, pressed, focus, empty, loading, error/,
     /Phone and big screen/, /never emoji/,
   ]);
   all(section(md, '4\\. Check yourself'), [/use what changed in a real browser/, /generic or AI-made/]);
   assert.match(section(md, 'Push live'), /ux-reviewer on every new screen or\s+redesign/);
   all(section(md, '5\\. Show'), [/A screenshot or a local URL/, /at most 8 lines/, /"tests pass" is not "good"/]);
+});
+
+// Counted over 21 days of logs: 7 of 60 screen sessions read a design skill, because it sat in a
+// plugin that was off. The company's own skill is always listed, and a guard makes a session read it.
+test('the company has its own design skill, and every screen worker starts there', () => {
+  const skill = read('claude/skills/design/SKILL.md');
+  all(skill, [
+    /^name: design$/m, /^description: .*Read before the first change to any screen/m, /docs\/DESIGN\.md too/, /It wins over this file/,
+    /^## 1\. Direction first, in words, before any code$/m, /^## 2\. What makes a screen look generic$/m, /^## 4\. Motion$/m,
+    /^## 5\. Finished means every state$/m, /^## 6\. Look before you show$/m, /A comparison/, /prefers-reduced-motion/,
+    /None on login, forms and settings/, /a phone at 320px and a laptop/, /generic or AI-made/, /write the\s+correction into docs\/DESIGN\.md first, then fix it/,
+  ]);
+  assert.ok(skill.trimEnd().split(/\r?\n/).length <= 75, 'the design skill is over 75 lines');
+  all(read('claude/templates/DESIGN.md'), [/^## Direction$/m, /^## Tokens$/m, /^## Corrections from the founder$/m, /Never delete one/]);
+  for (const agent of ['frontend-dev', 'ux-reviewer']) assert.match(read(`claude/agents/${agent}.md`), /^skills: \[design, frontend-standards/m, `${agent} does not load the design skill`);
+  all(read('claude/agents/frontend-dev.md'), [/read `~\/\.claude\/skills\/design\/SKILL\.md`/, /a guard refuses the change\s+until you have/, /run the layout check and look at the phone\s+and the laptop picture/]);
+  assert.match(read('claude/agents/ux-reviewer.md'), /the founder's corrections of\s+the look are rules/);
+  assert.match(read('claude/skills/frontend-standards/SKILL.md'), /The look comes first: the design skill and the project's docs\/DESIGN\.md/);
+  all(read('claude/rules/skill-map.md'), [/own skills are always there: design \(every screen starts\s+there\)/, /impeccable@impeccable \| after the own design skill/]);
+  all(read('claude/templates/project-CLAUDE.md'), [/~\/\.claude\/skills\/design\/SKILL\.md/, /docs\/DESIGN\.md \(in git, a project with screens\)/]);
+  assert.match(read('claude/skills/brief-to-spec/SKILL.md'), /fill\s+docs\/DESIGN\.md from `~\/\.claude\/templates\/DESIGN\.md` when the project has\s+screens/);
+  // The guard and the skill must name the same file, or the guard would wait for a read that never comes.
+  assert.match(read('claude/hooks/screens.mjs'), /skills\\\/design\\\/SKILL\\\.md/);
+  assert.match(read('claude/hooks/decide.mjs'), /join\(configDir, 'skills', 'design', 'SKILL\.md'\)/);
 });
 
 test('security is always on, scale only when the product needs it', () => {
@@ -391,7 +432,8 @@ test('security is always on, scale only when the product needs it', () => {
 test('code stays in order and one feature is not a chain of agents', () => {
   const md = read('claude/CLAUDE.md');
   all(section(md, '3\\. Build'), [
-    /The lead builds, alone/, /only when the founder\s+asks for parallel work/, /At most 3 parallel sessions, each in a worktree/, /Never a chain of planner, approver and builder/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
+    /The lead builds, alone/, /only for parts that\s+share no files, when that saves time/, /At most 3 parallel sessions, each in a worktree/,
+    /Big work is cut into small parts/, /built, checked and saved\s+\(a local commit\) before the next one starts/, /Never a chain of planner, approver and builder/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
     /smallest change that fully does the job/, /Never cut validation, permission checks, error handling or tests/,
   ]);
   assert.doesNotMatch(md, /founder-proxy|\bTiny\b|\bRisky\b|\btiers?\b|ecc:/i);
@@ -403,7 +445,7 @@ test('the builder never has the last word on its own work', () => {
   const md = read('claude/CLAUDE.md');
   // The independent review happens once, on all that changed, before anything goes live.
   all(section(md, 'Push live'), [
-    /The builder never has the last word on its own work/, /On the founder's word\s+"push live", before the push/, /Every test, lint, typecheck and gitleaks/,
+    /The builder never has the last word on its own work/, /Before a merge, or on\s+the founder's word "push live"/,/Every test, lint, typecheck and gitleaks/,
     /Red means fix, not push/, /In one message: code-reviewer/, /Fix every medium or higher finding; the reviewer that raised it checks\s+the fix/,
   ]);
   // During an order the check is fast: measured in November 2026, test runs took 9 hours a day
@@ -423,10 +465,10 @@ test('the builder never has the last word on its own work', () => {
   assert.match(read('claude/skills/new-project/SKILL.md'), /layout-check\.mjs -> e2e\/support\/layout-check\.mjs/);
   assert.match(read('claude/templates/gitignore'), /^\.layout-check\/$/m);
   // "Done" is checked against what the plan promised, point by point, not against what was built.
-  assert.match(section(md, '2\\. Propose'), /^- Done when: how each point is checked\.$/m);
+  assert.match(section(md, '2\\. Decide'), /^- Done when: how each point is checked\.$/m);
   assert.match(section(md, '4\\. Check yourself'), /point by point against\s+the plan's "Done when"/);
   assert.doesNotMatch(section(md, '4\\. Check yourself'), /code-reviewer|ux-reviewer|security-reviewer/);
-  assert.match(read('claude/rules/testing.md'), /run only the tests of the files the change touched\. The\s+full suite runs once, on the founder's word "push live"/);
+  assert.match(read('claude/rules/testing.md'), /run only the tests of the files the change touched\. The\s+full suite runs once, in the push-live check before a merge/);
   assert.match(read('claude/agents/code-reviewer.md'), /^description: .*Use in the push-live check and the production sweep, never during an order\.$/m);
   assert.match(section(md, '3\\. Build'), /architect reviews the data\s+model in docs\/SPEC\.md once, before any code/);
   const cr = read('claude/agents/code-reviewer.md');
@@ -458,20 +500,25 @@ test('the lead thinks like a business partner, and the company learns', () => {
   // Lessons live in a skill: a session can always load a skill, but not a file outside its project folder.
   all(read('claude/skills/lessons/own-template.md'), [/^name: lessons$/m, /^description: .*Use in the Study step when a project starts/m, /Verified things only/, /60 lines at\s+most/]);
   assert.ok(read('claude/skills/lessons/kit.md').trimEnd().split(/\r?\n/).length <= 70, 'the kit lessons are over 70 lines');
-  all(section(md, '2\\. Propose'), [
+  all(section(md, '2\\. Decide'), [
     /Worth building because: the user, the problem, why they would choose this/,
-    /My advice: only when you would build less, build something different, or\s+not build it/, /Say why, plainly\. The founder decides/,
+    /My advice: only when you would build less, build something different, or\s+not build it/, /Say why, plainly, then build your pick/,
   ]);
   assert.match(section(md, '5\\. Show'), /End with one line\s+"I noticed"/);
   all(section(md, 'The company learns'), [
     /The lessons skill \(`~\/\.claude\/skills\/lessons\/SKILL\.md`\)/, /Verified things only, three lines each at most, newest first, 60 lines at\s+most/, /This\s+one file needs no yes/,
-    /corrects the same kind of thing twice, propose one rule\s+change in plain words/, /Change nothing without the yes/,
+    // A correction is written down before the fix, and the second one of a kind becomes a guard:
+    // the founder had to say "motion" and "aligned" many times while this was only a proposal.
+    /`when: run <pattern>` or `when: edit <pattern>` shows it at that\s+moment/, /`block:` in place of `when:` refuses/,
+    /When the founder corrects your work, write the lesson first, then fix it/, /also goes in that project's\s+docs\/DESIGN\.md/,
+    /On a second correction of the same kind, make it a guard/,
   ]);
+  all(read('claude/skills/lessons/own-template.md'), [/`when: run <pattern>`/, /`block:` in place of `when:` refuses, every time/, /not counted\s+in the 60/]);
   assert.match(section(md, 'Every project remembers'), /what problem it solves,\s+how success is measured/);
   const ps = read('claude/skills/product-sense/SKILL.md');
   all(ps, [
     /^description: .*never for a fix or a small change/m, /one or\s+two web searches at most/, /or "not checked"/, /The simpler way/,
-    /Cost to run/, /The founder\s+decides; then build what the founder chose, fully/, /No market-size tables, no SWOT, no invented numbers/,
+    /Cost to run/, /Then build your\s+pick, fully; when the founder changes it, build what the founder chose/, /No market-size tables, no SWOT, no invented numbers/,
   ]);
   assert.match(read('claude/skills/brief-to-spec/SKILL.md'), /^12\. Business: target user/m);
   // Business thinking is a skill and two plan lines, never a department.
@@ -584,16 +631,28 @@ test('testing grows with the product', () => {
   all(t, [/one saved browser test \(Playwright\) of its\s+main path/,/^## Prototype \(the default\)$/m, /^## Before real users or real data$/m, /Never delete, skip or weaken a test/, /the failing test first/, /clicked through in a real browser/, /80%\+/, /CI on GitHub green/]);
 });
 
-test('only the founder decides outward and irreversible actions', () => {
+// Since 2.1.0 the lead decides in the founder's place. What stays with the founder is what cannot
+// be taken back or reaches other people, and anything that would make the company less safe.
+test('only the founder decides outward and irreversible actions; the lead decides the rest', () => {
   const md = read('claude/CLAUDE.md');
   all(section(md, 'Only the founder decides'), [
+    /The lead decides everything else, and says what it decided/,
     /deploying to production/, /deleting data, a repo or a\s+branch with unmerged work/, /a force push/, /making a repo public/,
-    /messages to real people/, /a paid service/, /secrets and credentials/, /Commit,\s+push, merge and release happen on the founder's word; the lead does them\s+itself, github-secretary only a release/,
-    /Merge only on green CI and the\s+checked commit/, /Changing the company itself/, /needs the founder's yes to a change described in plain\s+words first/,
+    /messages to real people/, /a paid service/, /secrets and credentials/,
+    /switching off or weakening a guard, a test or a security rule/, /a choice\s+between two products that costs days when wrong/,
+    /Commit, push, pull request and merge are the lead's; github-secretary only\s+a release/,
+    /Merge only after the push-live check, on green CI and the\s+checked commit/, /A merge that deploys to real users is deploying/,
+    /Changing the company itself/, /needs the founder's yes to a change described in plain\s+words first; a lesson and its rule line do not/,
+  ]);
+  all(section(md, 'Who you work for'), [/decides in the\s+founder's place/]);
+  all(section(md, 'Guards'), [
+    /a file write\s+through the shell/, /a screen change before the design skill and\s+docs\/DESIGN\.md were read/, /finishing before what changed was run/,
+    /Do what a refusal says/, /Never switch\s+a guard off, weaken it or work around it/,
   ]);
   const sec = read('claude/agents/github-secretary.md');
   all(sec, [
-    /the founder has said to commit,\s+push, merge or release/, /gh pr merge <n> --squash --delete-branch --match-head-commit <sha>/, /Refuse to merge/,
+    /the lead's brief says to commit,\s+push, merge or release/, /a\s+release that reaches real users is the founder's/, /says the push-live check passed/,
+    /gh pr merge <n> --squash --delete-branch --match-head-commit <sha>/, /Refuse to merge/, /Release only on the founder's "release"/,
     /if that commit is not the PR head/, /git tag -a vX\.Y\.Z <sha>/, /CHANGELOG\.md was updated and merged before the release/, /Refuse to tag if/,
     /if main has moved past that commit/, /Never commit it/,
   ]);
@@ -611,6 +670,9 @@ test('hard rules forbid shell file writes and false claims', () => {
   all(rules, [
     /only with the Write or Edit tools, never through the shell/, /unless you ran it and saw it work/, /Never delete, skip or weaken a test/,
     /Never commit secrets, \.env files, real people's data/, /Project repos are private\s+unless the founder says otherwise/, /Three failed tries/,
+    // A second brain is asked before the founder is, with a narrow question and nothing private.
+    /Two failed tries at the same problem: ask Antigravity once, if installed/, /--mode plan`, from an empty folder/,
+    /only the lines it needs: never a repo, a secret\s+or personal data/, /Check its answer before use/,
   ]);
 });
 
@@ -638,13 +700,14 @@ test('every project remembers, and the founder is spoken to in plain words', () 
   all(section(md, 'Every project remembers'), [/STATUS\.md stays short: everything still open, and the two newest rounds/, /move, unchanged, to docs\/HISTORY\.md/, /read only\s+when a task needs it/]);
   all(read('claude/templates/project-CLAUDE.md'), [/docs\/HISTORY\.md \(in git\)/, /Read it only when a task needs it, never at the start/, /What is still open\s+stays in docs\/STATUS\.md/]);
   all(section(md, 'Style'), [/Plain words to the founder/, /no jargon/, /answer first, then the reason, then the next step/, /Never drop not, never, no,\s+only or a number/]);
-  all(section(md, 'Who you work for'), [/a topic and a few rough\s+points/, /only have to look and say yes/, /The main session is the lead/]);
+  all(section(md, 'Who you work for'), [/a topic and a few rough\s+points/, /The founder should only have to look\./, /The main session is the lead/]);
+  assert.match(section(md, 'Every project remembers'), /docs\/DESIGN\.md, in a project with screens: its look in full, and every\s+correction of the look the founder gave/);
 });
 
 test('tokens are spent on the product, not on process', () => {
   all(section(read('claude/CLAUDE.md'), 'Cost'), [
     /Read only the files the task needs, never the whole repo/, /goes to a haiku worker/, /in one message/,
-    /A sub-agent starts cold/, /Use one only for\s+the push-live check, for parallel work the founder asked for/, /re-reads its whole history on every turn/, /Task done - start a new session\s+for the next task/,
+    /A sub-agent starts cold/, /Use one only for\s+the push-live check, for parallel parts of a big order/, /re-reads its whole history on every turn/, /Task done - start a new session\s+for the next task/,
     /Routine work runs on opus or sonnet/, /say so once in\s+one line and carry on/,
   ]);
   // Only these rule files may load into every session.
@@ -653,6 +716,8 @@ test('tokens are spent on the product, not on process', () => {
 
 test('handbook stays within its line budget', () => {
   const md = read('claude/CLAUDE.md');
-  assert.ok(md.trimEnd().split(/\r?\n/).length <= 195, 'handbook over 195 lines');
-  assert.ok(Buffer.byteLength(md.replace(/\r\n/g, '\n')) <= 10500, 'handbook over 10500 bytes');
+  // 2.1.0 raised the budget from 195 lines and 10500 bytes: the guards, the lead's decisions,
+  // learning from a correction and the second brain are new rules, about 400 tokens in every session.
+  assert.ok(md.trimEnd().split(/\r?\n/).length <= 220, 'handbook over 220 lines');
+  assert.ok(Buffer.byteLength(md.replace(/\r\n/g, '\n')) <= 12100, 'handbook over 12100 bytes');
 });

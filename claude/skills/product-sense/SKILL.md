@@ -26,8 +26,8 @@ two web searches at most. Write only what you checked, or "not checked".
 In the plan (handbook step 2) this becomes two lines:
 - "Worth building because": the user, the problem, why they would choose it.
 - "My advice": only when you would build less, build something different, or
-  not build it. One or two plain sentences with the reason. The founder
-  decides; then build what the founder chose, fully.
+  not build it. One or two plain sentences with the reason. Then build your
+  pick, fully; when the founder changes it, build what the founder chose.
 
 Record in docs/SPEC.md: target user, problem, what exists, success numbers,
 cost to run.

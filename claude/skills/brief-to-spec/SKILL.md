@@ -46,6 +46,8 @@ Show the handbook's step 2 plan, at most 15 lines: what will be built (the
 founder's points and the ones you added), the look, data and security, what
 is left out, and the skills this project will use (from
 `~/.claude/rules/skill-map.md`, each file found with Glob, a design skill if
-the project has screens, no row "just in case"). Wait for the founder's yes.
-After the yes, write the skills list into the project CLAUDE.md under
-`## Skills` and start building the first slice.
+the project has screens, no row "just in case"). Do not wait for a yes:
+write the skills list into the project CLAUDE.md under `## Skills`, fill
+docs/DESIGN.md from `~/.claude/templates/DESIGN.md` when the project has
+screens, and start building the first slice. Wait only when the plan holds
+a thing the handbook leaves to the founder.
