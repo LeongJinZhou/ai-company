@@ -26,9 +26,10 @@ plugin "just in case".
 
 | Task is about | Enable | Notes |
 |---|---|---|
+| Every screen | none: read the file | frontend-design@claude-plugins-official, Anthropic's own; the design skill (section 0) names its file; a guard waits for the read |
+| A public page: landing, company, product, shop, portfolio | none: read the file | taste-skill@taste-skill; its whole run and its gate; the design skill (section 0) names its file |
 | UI look and feel, design polish | impeccable@impeccable | after the own design skill, for more polish |
 | Design systems, palettes, UX rules | ui-ux-pro-max@ui-ux-pro-max-skill | |
-| Avoiding generic "AI look" frontends | taste-skill@taste-skill | |
 | Marketing: copy, SEO, CRO, pricing, launches | marketing-skills@marketingskills | |
 | Games (Godot, Unity, Unreal, web engines) | gamedev@awesome-gamedev-agent-skills | router picks the engine skill |
 | TypeScript, TDD, PRDs, issue triage | mattpocock-skills@mattpocock | |
@@ -44,7 +45,7 @@ plugin "just in case".
 | A bug that survived one fix | none: read the file | `~/.claude/plugins/cache/superpowers-dev/**/skills/systematic-debugging/SKILL.md`; the plugin stays off |
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
-(feature-dev, pr-review-toolkit, security-guidance, hookify, frontend-design, ...).
+(feature-dev, pr-review-toolkit, security-guidance, hookify, ...).
 
 Reference repos, read on demand only, in `~/.claude/vendor/`:
 - OpenMontage: video production pipeline (AGPL-3.0: do not copy its code into

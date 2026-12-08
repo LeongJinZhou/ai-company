@@ -2,6 +2,19 @@
 
 All notable changes to this repo are listed here, in the Keep a Changelog format.
 
+## [Unreleased]
+
+### Added
+- Screens are built with two skills from outside. Every screen: Anthropic's own `frontend-design` skill (direction, typefaces, wording, the looks that read as generated). A public page (landing, company, product, shop, portfolio): `taste-skill` as well, with its whole run, its browser checks and its gate. A screen behind a login gets no taste-skill: its rules are for public pages. The design skill (new section 0) names both files; frontend-dev and ux-reviewer are sent there
+- The screen guard waits for these skills: a screen file cannot change before the session read `frontend-design` and every skill named on the line "Built with:" of the project's `docs/DESIGN.md` (the template has the line). A skill that is not on the laptop holds nothing back; `check.mjs` fails on a laptop that lacks `frontend-design` or `taste-skill`
+- `plugins.txt` installs `frontend-design@claude-plugins-official`, off like the other plugins: its file is read from disk, about 2,400 tokens, only by a session that touches a screen
+- The finish guard counts taste-skill's own gate and checkers as the layout check (arming the gate with `--start` does not count), and a script run from a quoted path counts as a run
+- frontend-dev fixes what its own look calls empty, unfinished or generic before it reports, and never waives a check to reach a pass. ux-reviewer runs taste-skill's checker and says for each waiver whether its reason holds. Why: in the first trial a builder reached `GATE: PASS` by waiving the last FAIL and reported a page it called empty itself
+
+### Changed
+- The design skill may be 85 lines (was 75): section 0 is new, and its list of generic looks is shorter because `frontend-design` holds the long one
+- Why: the founder named the skills to build screens with. An own design skill alone, with the design plugins left off, was not what was asked
+
 ## [2.1.0] - 2026-12-08
 
 ### Added

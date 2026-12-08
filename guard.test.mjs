@@ -8,15 +8,16 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CORRECTION_REMINDER, beforeStop, beforeTool } from './claude/hooks/decide.mjs';
 import { loadRules, parseLessons } from './claude/hooks/lessons.mjs';
-import { isCode, runsSomething } from './claude/hooks/ran.mjs';
-import { designDocFor, isScreen } from './claude/hooks/screens.mjs';
+import { isCode, runsLayoutCheck, runsSomething } from './claude/hooks/ran.mjs';
+import { builtWith, designDocFor, isScreen } from './claude/hooks/screens.mjs';
 import { shellWrite } from './claude/hooks/shell-write.mjs';
+import { findSkill } from './claude/hooks/skills.mjs';
 import { alone, forgetOldSessions, readState, stateFile } from './claude/hooks/state.mjs';
 
 const kit = dirname(fileURLToPath(import.meta.url));
 const guard = join(kit, 'claude', 'hooks', 'guard.mjs');
 const SKILL = '/home/me/.claude/skills/design/SKILL.md';
-const world = (files = [], rules = []) => ({ exists: (path) => files.includes(path.replace(/\\/g, '/')), rules, skillFile: SKILL });
+const world = (files = [], rules = [], more = {}) => ({ exists: (path) => files.includes(path.replace(/\\/g, '/')), read: () => '', findSkill: () => '', rules, skillFile: SKILL, ...more });
 const call = (tool_name, tool_input) => ({ hook_event_name: 'PreToolUse', session_id: 's1', tool_name, tool_input });
 
 test('guard A lets ordinary commands through', () => {
@@ -116,6 +117,68 @@ test('guard B: a screen cannot change before the design skill and the project lo
   assert.equal(beforeTool(call('Write', { file_path: screen }), wrote, here).deny, undefined);
 });
 
+test('guard B: a screen also waits for the skills it is built with', () => {
+  const screen = '/proj/src/pages/Home.tsx';
+  const doc = '/proj/docs/DESIGN.md';
+  const cache = '/home/me/.claude/plugins/cache';
+  const frontend = `${cache}/claude-plugins-official/frontend-design/1.0.0/skills/frontend-design/SKILL.md`;
+  const taste = `${cache}/taste-skill/taste-skill/2.5.1/skills/taste-skill/SKILL.md`;
+  const onDisk = { 'frontend-design': frontend, 'taste-skill': taste };
+  const laptop = (designDoc) => world([doc], [], { read: () => designDoc, findSkill: (name) => onDisk[name] || '' });
+  const ready = { design: true, docs: { [doc.toLowerCase()]: true } };
+
+  // Anthropic's frontend-design: every screen, whatever docs/DESIGN.md says.
+  const app = laptop('# Design: an app\n- Built with: frontend-design\n');
+  const first = beforeTool(call('Edit', { file_path: screen }), ready, app);
+  assert.ok(first.deny.includes(frontend) && !first.deny.includes(taste), 'only frontend-design is asked for');
+  assert.match(first.deny, /the frontend-design skill/);
+  let state = beforeTool(call('Read', { file_path: frontend.replace(/\//g, '\\') }), ready, app).state;
+  assert.equal(beforeTool(call('Edit', { file_path: screen }), state, app).deny, undefined);
+  // A project with no docs/DESIGN.md is asked for it too.
+  assert.ok(beforeTool(call('Edit', { file_path: screen }), { design: true }, world([], [], { findSkill: (name) => onDisk[name] || '' })).deny.includes(frontend));
+
+  // A public page names taste-skill on its "Built with:" line.
+  const page = laptop('# Design: a shop\n\n## Direction\n- Built with: frontend-design, taste-skill\n');
+  const second = beforeTool(call('Edit', { file_path: screen }), state, page);
+  assert.ok(second.deny.includes(taste) && !second.deny.includes(frontend), 'only taste-skill is still unread');
+  // Loading it as a skill of its plugin counts as reading it.
+  state = beforeTool(call('Skill', { skill: 'taste-skill:design-taste-frontend' }), state, page).state;
+  assert.equal(beforeTool(call('Edit', { file_path: screen }), state, page).deny, undefined);
+
+  // Words after the names are not names. A skill this laptop does not have holds nothing back.
+  assert.deepEqual(builtWith('- Built with: frontend-design (add taste-skill for a public page)'), ['frontend-design']);
+  assert.deepEqual(builtWith('Built with: Taste-Skill , impeccable'), ['frontend-design', 'taste-skill', 'impeccable']);
+  assert.deepEqual(builtWith(''), ['frontend-design']);
+  // The line as people write markdown; prose after a comma is no skill.
+  assert.deepEqual(builtWith('- **Built with:** `frontend-design`, `taste-skill`.'), ['frontend-design', 'taste-skill']);
+  assert.deepEqual(builtWith('Built with: taste-skill, and others, lessons too'), ['frontend-design', 'taste-skill']);
+  // An empty line names nothing: the next line is not read in its place.
+  assert.deepEqual(builtWith('Built with:\nlessons\n'), ['frontend-design']);
+  const bare = world([doc], [], { read: () => 'Built with: frontend-design, taste-skill' });
+  assert.equal(beforeTool(call('Edit', { file_path: screen }), ready, bare).deny, undefined);
+});
+
+test('a skill is found among the own skills and in the plugin cache, newest version first', () => {
+  const home = mkdtempSync(join(tmpdir(), 'skills-'));
+  const put = (...folders) => {
+    mkdirSync(join(home, ...folders), { recursive: true });
+    writeFileSync(join(home, ...folders, 'SKILL.md'), '# a skill');
+    return join(home, ...folders, 'SKILL.md');
+  };
+  try {
+    const own = put('skills', 'design');
+    put('plugins', 'cache', 'market', 'plugin', '2.9.0', 'skills', 'taste-skill');
+    const newest = put('plugins', 'cache', 'market', 'plugin', '2.10.0', 'skills', 'taste-skill');
+    assert.equal(findSkill(home, 'design'), own);
+    assert.equal(findSkill(home, 'taste-skill'), newest);
+    assert.equal(findSkill(home, 'frontend-design'), '');
+    assert.equal(findSkill(home, '../skills/design'), '', 'a name is a folder name, never a path');
+    assert.equal(findSkill(join(home, 'no-such-home'), 'design'), '');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('guard C: a session that changed a screen cannot finish before the check ran and a picture was seen', () => {
   const stop = { hook_event_name: 'Stop', session_id: 's1', stop_hook_active: false };
   assert.equal(beforeStop(stop, {}).block, undefined, 'a session with no screen change may finish');
@@ -141,6 +204,19 @@ test('guard C: a session that changed a screen cannot finish before the check ra
   // Copying the layout check into the project, as the gate's own text says, is not running it.
   const copied = beforeTool(call('Bash', { command: 'cp ~/.claude/templates/layout-check.mjs e2e/support/' }), { screens: ['/proj/a.css'], code: ['/proj/a.css'] }, world()).state;
   assert.deepEqual([copied.checked, copied.ran], [undefined, undefined]);
+
+  // taste-skill checks its own pages: its gate and its checkers are a layout check, arming the gate is not.
+  // Its path is quoted when the user folder holds a space, and such a run still counts as a run.
+  const gate = '"C:/Users/Some One/.claude/plugins/cache/taste-skill/taste-skill/2.5.1/skills/taste-skill/scripts/gate.mjs"';
+  assert.equal(runsLayoutCheck(`cd site && node ${gate} index.html`), true);
+  assert.equal(runsLayoutCheck(`node ${gate} --start index.html --kind place`), false);
+  // Ending the build on the user's word runs no check, nor does asking the gate for help.
+  assert.equal(runsLayoutCheck(`node ${gate} --done "ship it as it is"`), false);
+  assert.equal(runsLayoutCheck(`node ${gate} --help`), false);
+  assert.equal(runsLayoutCheck('node assets/layout/check.mjs --url index.html --sizes 1440x900,390x844'), true);
+  assert.equal(runsLayoutCheck('git commit -m "ran node scripts/gate.mjs; node \'scripts/gate.mjs\' x"'), false);
+  assert.equal(runsSomething(`node ${gate} index.html`), true);
+  assert.equal(runsSomething('git commit -m "then: node \'a.mjs\'; node \'b.mjs\'"'), false);
 
   // The gate speaks once: a session that was sent back and answered may finish, and is not asked again.
   const answered = beforeStop({ ...stop, stop_hook_active: true }, { screens: ['/proj/a.css'], checked: false, looked: false });

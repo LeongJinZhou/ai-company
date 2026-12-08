@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseLessons } from './claude/hooks/lessons.mjs';
+import { SCREEN_SKILLS, findSkill } from './claude/hooks/skills.mjs';
 import { additions, guardHooks, guardsMissing, missing, readSettings } from './settings-merge.mjs';
 
 const kit = dirname(fileURLToPath(import.meta.url));
@@ -130,6 +131,12 @@ export function problems(wanted, installed) {
   return out;
 }
 
+// The skills from outside that screens are built with: the design skill sends every session to
+// their files, and the screen guard asks only for the ones it finds. A laptop without one would
+// build screens without it and nothing would say so.
+export const screenSkillProblems = (find) =>
+  SCREEN_SKILLS.filter((name) => !find(name)).map((name) => `${name} skill: its SKILL.md is not in ~/.claude/plugins/cache; run bash update.sh`);
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = rows('plugins.txt');
   const installed = JSON.parse(execSync('claude plugin list --json', { encoding: 'utf8' }));
@@ -157,6 +164,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   bad.push(...ruleProblems(join(dest, 'skills', 'lessons')));
   // The screen guard sends a session to this file; without it the guard would wait for a read of nothing.
   if (!existsSync(join(dest, 'skills', 'design', 'SKILL.md'))) bad.push('design skill: skills/design/SKILL.md is missing; run bash update.sh');
+  bad.push(...screenSkillProblems((name) => findSkill(dest, name)));
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }

@@ -7,6 +7,22 @@ description: How a screen gets a look of its own and feels finished - direction 
 Read the project's docs/DESIGN.md too, when it has one: this product's look
 and every correction of the look the founder gave. It wins over this file.
 
+## 0. The skills a screen is built with
+Read these before the first change; a guard refuses the change until you
+have. Both are on this laptop while their plugins are off: Glob the path.
+- Every screen: Anthropic's frontend-design (direction, typefaces, wording):
+  `~/.claude/plugins/cache/claude-plugins-official/frontend-design/*/skills/frontend-design/SKILL.md`
+- A public page (landing, company, product, shop, portfolio): taste-skill
+  too. Follow its whole run; its gate is the layout check; report its `GATE:` line.
+  `~/.claude/plugins/cache/taste-skill/taste-skill/*/skills/taste-skill/SKILL.md`
+- A screen behind a login (form, table, dashboard): no taste-skill; its
+  rules are for public pages.
+- docs/DESIGN.md names the product's skills on its line "Built with:"; a
+  public page adds `taste-skill` there before its first screen.
+When they disagree: the founder's corrections in docs/DESIGN.md, then its
+direction, then taste-skill, then frontend-design, then this file. Icons
+stay drawn; a known product's logo is its real one.
+
 ## 1. Direction first, in words, before any code
 - Who looks at this screen, on what device, and what is the one thing they
   came to do? That thing is the first and biggest thing on the screen.
@@ -20,13 +36,11 @@ and every correction of the look the founder gave. It wins over this file.
   added to an old screen is not done until the whole screen looks like one.
 
 ## 2. What makes a screen look generic
-Do none of these without a reason from the direction:
-- a purple-to-blue gradient, glass cards, glow; a centred hero with three
-  equal cards under it
-- one font in one weight for everything; text sizes one step apart
-- every box with the same corner, border and shadow; cards inside cards
-- emoji as icons, sparkle marks, filler such as "Welcome back!"
-- everything the same weight: no single first thing to look at
+frontend-design has the long list. Never, without a reason from the direction:
+a purple-to-blue gradient, glass cards, glow; a centred hero over three equal
+cards; one font in one weight, sizes one step apart; every box with the same
+corner, border and shadow; cards inside cards; emoji as icons, sparkle marks,
+filler such as "Welcome back!"; no single first thing to look at.
 
 ## 3. Type, colour, space
 - Type: at most two families. A real scale (12, 14, 16, 20, 28, 40):

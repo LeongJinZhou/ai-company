@@ -1,11 +1,12 @@
 // What the guards decide. guard.mjs feeds this one event from Claude Code and prints the answer.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lessonKey, loadRules, matching } from './lessons.mjs';
 import { codeChanged, codeWasRun, isCode, opensBrowser, runsLayoutCheck, runsSomething, unrunMessage } from './ran.mjs';
-import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, slashes, unreadBeforeScreen } from './screens.mjs';
+import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, skillName, slashes, unreadBeforeScreen } from './screens.mjs';
 import { shellWrite, shellWriteMessage } from './shell-write.mjs';
+import { findSkill } from './skills.mjs';
 import { alone, forgetOldSessions, readState, stateFile, writeState } from './state.mjs';
 
 const SHELLS = new Set(['Bash', 'PowerShell']);
@@ -25,8 +26,20 @@ function remind(rules, state) {
   return { state: { ...state, shown }, context: fresh.map((rule) => `Lesson from an earlier project: ${rule.lesson}`).join('\n') };
 }
 
+// A skill that was read, by its folder name: the screen guard asks for some by that name.
+const skillRead = (state, ...names) => ({ ...state, skills: { ...state.skills, ...Object.fromEntries(names.filter(Boolean).map((name) => [name.toLowerCase(), true])) } });
+
+const text = (path) => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
+};
+
 // Decides one tool call. `world` is what the decision may look at outside the call:
-// exists(path), rules (the lessons with a rule line) and skillFile (the design skill).
+// exists(path), read(path), rules (the lessons with a rule line), skillFile (the design skill)
+// and findSkill(name), the file of a skill on this laptop.
 // Returns { deny } with the reason, or { state, context } to let the call go on.
 export function beforeTool(input, state, world) {
   const { tool_name: tool, tool_input: args = {} } = input;
@@ -49,7 +62,7 @@ export function beforeTool(input, state, world) {
     const known = isDesignDoc(file) ? { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } : state;
     const changed = isCode(file) ? codeChanged(known, file) : known;
     if (!isScreen(file)) return remind(hits, changed);
-    const unread = unreadBeforeScreen(file, state, world.exists, world.skillFile);
+    const unread = unreadBeforeScreen(file, state, world);
     if (unread.length) return { deny: screenGateMessage(file, unread) };
     return remind(hits, screenChanged(changed, file));
   }
@@ -58,9 +71,13 @@ export function beforeTool(input, state, world) {
     if (isDesignSkill(file)) return { state: { ...state, design: true } };
     if (isDesignDoc(file)) return { state: { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } };
     if (isPicture(file)) return { state: { ...state, looked: true } };
-    return { state };
+    return { state: skillName(file) ? skillRead(state, skillName(file)) : state };
   }
-  if (tool === 'Skill') return { state: args.skill === 'design' ? { ...state, design: true } : state };
+  if (tool === 'Skill') {
+    // A plugin's skill is called <plugin>:<skill>; either half may be the folder the guard asks for.
+    const loaded = String(args.skill || '');
+    return { state: loaded === 'design' ? { ...state, design: true } : skillRead(state, ...loaded.split(':')) };
+  }
   if (tool === HAND_BACK) {
     // Seen in a live trial: in the desktop app a sub-agent finishes with this tool call and no
     // SubagentStop event follows, so the finish gates speak here. Once, like every finish gate.
@@ -99,7 +116,13 @@ export function answer(input, configDir) {
     else {
       const needsRules = SHELLS.has(input.tool_name) || EDITORS.has(input.tool_name);
       const lessons = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'lessons');
-      decided = beforeTool(input, state, { exists: existsSync, rules: needsRules ? loadRules(lessons) : [], skillFile: join(configDir, 'skills', 'design', 'SKILL.md') });
+      decided = beforeTool(input, state, {
+        exists: existsSync,
+        read: text,
+        rules: needsRules ? loadRules(lessons) : [],
+        skillFile: join(configDir, 'skills', 'design', 'SKILL.md'),
+        findSkill: (name) => findSkill(configDir, name),
+      });
     }
     if (decided.state && JSON.stringify(decided.state) !== JSON.stringify(state)) writeState(file, decided.state);
     return decided;
