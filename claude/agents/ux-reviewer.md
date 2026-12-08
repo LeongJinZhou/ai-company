@@ -16,7 +16,8 @@ project has one, its docs/DESIGN.md (the founder's corrections of
 the look are rules): all states handled, works on a phone width, WCAG 2.2
 AA, matches the design system, clear wording, no dead ends, motion where
 something changes, nothing the founder would call generic or AI-made.
-A public page: also against taste-skill's checklist (section 5). A page from
+A public page: also against taste-skill's checklist (section 5), leaving out
+what only its kit can give. A page from
 taste-skill's run (it has a `.taste-skill` folder): its gate is closed once
 it passed, so run its `consistency.mjs --quick` once, report every FAIL
 line, and for each waiver in `.taste-skill/waivers.json`

@@ -51,4 +51,6 @@ the project has screens, no row "just in case"). Do not wait for a yes:
 write the skills list into the project CLAUDE.md under `## Skills`, fill
 docs/DESIGN.md from `~/.claude/templates/DESIGN.md` when the project has
 screens, and start building the first slice. Wait only when the plan holds
-a thing the handbook leaves to the founder.
+a thing the handbook leaves to the founder. A new look also shows 2 or 3
+rough pictures of the first screen (design skill, section 1): its screens
+and the line "Picked:" wait for the founder's pick; build the rest meanwhile.

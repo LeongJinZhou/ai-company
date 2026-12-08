@@ -13,7 +13,7 @@ have. Both are on this laptop while their plugins are off: Glob the path.
 - Every screen: Anthropic's frontend-design (direction, typefaces, wording):
   `~/.claude/plugins/cache/claude-plugins-official/frontend-design/*/skills/frontend-design/SKILL.md`
 - A public page (landing, company, product, shop, portfolio): taste-skill
-  too, for its rules; its run (section 4) only on the founder's word: slow.
+  too, for its rules; its own section 4 (the run) only on the founder's word.
   `~/.claude/plugins/cache/taste-skill/taste-skill/*/skills/taste-skill/SKILL.md`
 - A screen behind a login (form, table, dashboard): no taste-skill.
 - docs/DESIGN.md names the product's skills on its line "Built with:"; a
@@ -28,11 +28,11 @@ stay drawn; a known product's logo is its real one.
 - Take the look from the founder's words and the product. A comparison
   ("like a shirt shop", "like a cockpit") is direction, not only content:
   take its layout, density and mood from the thing it names.
-- A new look starts from something real: the founder's link, screenshot,
-  photographs, logo and text; with none, a known brand's look from
-  `~/.claude/vendor/awesome-design-md`, named. The founder picks it from 2
-  or 3 rough pictures of the first screen, each a different direction. Write
-  the pick into docs/DESIGN.md (template: `~/.claude/templates/DESIGN.md`)
+- A new look (new product, redesign) starts from something real: the
+  founder's link, screenshot, photographs, logo and text; with none, a known
+  brand's look from `~/.claude/vendor/awesome-design-md`, named. The founder
+  picks it from 2 or 3 rough pictures of the first screen, each a different
+  direction. Write the pick into docs/DESIGN.md (`~/.claude/templates/DESIGN.md`)
   before the first screen. Never invent a second look.
 - Existing product: open two of its screens first and match them. A feature
   added to an old screen is not done until the whole screen looks like one.

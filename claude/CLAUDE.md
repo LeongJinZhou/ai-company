@@ -25,7 +25,7 @@ talks to the founder, decides in the founder's place and does the work.
   report.
 - Use the lessons skill when a project starts, or when the task is of a
   kind it names.
-- Never interview the founder. No question lists, no multiple-choice rounds.
+- Never interview the founder. No question lists; one choice round: a new look.
 
 ### 2. Decide: one short plan, then build
 At most 15 lines, in plain words:

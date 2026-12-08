@@ -400,7 +400,7 @@ test('screens are built with frontend-design, and public pages with taste-skill 
     /^## 0\. The skills a screen is built with$/m, /a guard refuses the change until you\s+have/,
     /Every screen: Anthropic's frontend-design/, /plugins\/cache\/claude-plugins-official\/frontend-design\/\*\/skills\/frontend-design\/SKILL\.md/,
     /A public page \(landing, company, product, shop, portfolio\): taste-skill\s+too/, /plugins\/cache\/taste-skill\/taste-skill\/\*\/skills\/taste-skill\/SKILL\.md/,
-    /too, for its rules; its run \(section 4\) only on the founder's word: slow/, /A screen behind a login \(form, table, dashboard\): no taste-skill/,
+    /too, for its rules; its own section 4 \(the run\) only on the founder's word/, /A screen behind a login \(form, table, dashboard\): no taste-skill/,
     /on its line "Built with:"/, /the founder's corrections in docs\/DESIGN\.md, then its\s+direction, then taste-skill, then frontend-design, then this file/,
   ]);
   assert.match(read('claude/templates/DESIGN.md'), /^- Built with: frontend-design$/m);
@@ -426,13 +426,20 @@ test('a new look starts from something real, the founder picks it, and the lead 
   const md = read('claude/CLAUDE.md');
   assert.match(section(md, '2\\. Decide'), /"Only the founder decides", or\s+for the pick of a new look \(design skill\)/);
   all(read('claude/skills/design/SKILL.md'), [
-    /A new look starts from something real: the founder's link, screenshot,\s+photographs, logo and text/, /`~\/\.claude\/vendor\/awesome-design-md`, named/,
-    /The founder picks it from 2\s+or 3 rough pictures of the first screen, each a different direction/, /Never invent a second look/,
+    /A new look \(new product, redesign\) starts from something real: the\s+founder's link, screenshot, photographs, logo and text/, /`~\/\.claude\/vendor\/awesome-design-md`, named/,
+    /The founder\s+picks it from 2 or 3 rough pictures of the first screen, each a different\s+direction/, /Never invent a second look/,
   ]);
-  assert.match(read('claude/skills/brief-to-spec/SKILL.md'), /The look of a new product is the\s+one pick the founder makes, from rough pictures/);
+  // Found by the review: three texts still told the lead to build every screen at once, or never to offer a choice.
+  assert.match(section(md, '1\\. Study'), /No question lists; one choice round: a new look/);
+  all(read('claude/skills/brief-to-spec/SKILL.md'), [
+    /The look of a new product is the\s+one pick the founder makes, from rough pictures/,
+    /its screens\s+and the line "Picked:" wait for the founder's pick; build the rest meanwhile/,
+  ]);
+  assert.match(read('claude/skills/new-project/SKILL.md'), /The screens of a new look wait for the founder's pick from the rough pictures/);
+  assert.match(read('claude/agents/frontend-dev.md'), /no look \(no docs\/DESIGN\.md and no screens to\s+match\)/);
   all(read('claude/templates/DESIGN.md'), [/^- Starts from: /m, /^- Picked: /m]);
   all(read('claude/agents/frontend-dev.md'), [/You build inside the look docs\/DESIGN\.md holds/, /A new look is the lead's\s+work/, /stop and report that/, /once, at the end/]);
-  assert.match(read('claude/agents/ux-reviewer.md'), /A page from\s+taste-skill's run \(it has a `\.taste-skill` folder\)/);
+  all(read('claude/agents/ux-reviewer.md'), [/leaving out\s+what only its kit can give/, /A page from\s+taste-skill's run \(it has a `\.taste-skill` folder\)/]);
   assert.match(read('claude/rules/skill-map.md'), /its rules, and its run only on the founder's word/);
   assert.match(read('claude/hooks/screens.mjs'), /a page from the taste-skill run: its `gate\.mjs`/);
 });
