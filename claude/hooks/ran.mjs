@@ -17,8 +17,9 @@ export const isCode = (path) => Boolean(path) && !NOT_CODE.test(slashes(path));
 // words the command holds: `mkdir build` builds nothing, and copying the layout check does not run it.
 const RUNS_NOTHING = /^(git|gh|ls|dir|cat|type|echo|cd|pwd|grep|rg|head|tail|wc|find|which|cp|mv|mkdir|rm|touch|Get-ChildItem|Get-Content|Select-String|Copy-Item|Move-Item|New-Item|Remove-Item)\b/i;
 const LAYOUT_CHECK = /layout-check|playwright(\.cmd)?\s+test/i;
-// taste-skill checks its own pages in a browser. `gate.mjs --start` only arms the gate: no check yet.
-const TASTE_CHECK = /(^|[\\/\s"'])(scripts[\\/](gate|consistency)|assets[\\/]layout[\\/]check)\.mjs(?!.*\s--start\b)/i;
+// taste-skill checks its own pages in a browser. `gate.mjs --start` only arms the gate and
+// `--done` ends the build unchecked: neither is a check, nor is a call for help or from a hook.
+const TASTE_CHECK = /(^|[\\/\s"'])(scripts[\\/](gate|consistency)|assets[\\/]layout[\\/]check)\.mjs(?!.*\s--(start|done|hook|help)\b)/i;
 // A script whose path is quoted, as it must be when a folder name holds a space.
 const RUNS_QUOTED_SCRIPT = /^\s*(node|bun|deno|php|python[\d.]*|ruby|bash|sh|pwsh)(\.exe)?\s+["'][^"']+\.\w+["']/i;
 

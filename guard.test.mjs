@@ -149,6 +149,9 @@ test('guard B: a screen also waits for the skills it is built with', () => {
   assert.deepEqual(builtWith('- Built with: frontend-design (add taste-skill for a public page)'), ['frontend-design']);
   assert.deepEqual(builtWith('Built with: Taste-Skill , impeccable'), ['frontend-design', 'taste-skill', 'impeccable']);
   assert.deepEqual(builtWith(''), ['frontend-design']);
+  // The line as people write markdown; prose after a comma is no skill.
+  assert.deepEqual(builtWith('- **Built with:** `frontend-design`, `taste-skill`.'), ['frontend-design', 'taste-skill']);
+  assert.deepEqual(builtWith('Built with: taste-skill, and others, lessons too'), ['frontend-design', 'taste-skill']);
   const bare = world([doc], [], { read: () => 'Built with: frontend-design, taste-skill' });
   assert.equal(beforeTool(call('Edit', { file_path: screen }), ready, bare).deny, undefined);
 });
@@ -205,6 +208,9 @@ test('guard C: a session that changed a screen cannot finish before the check ra
   const gate = '"C:/Users/Some One/.claude/plugins/cache/taste-skill/taste-skill/2.5.1/skills/taste-skill/scripts/gate.mjs"';
   assert.equal(runsLayoutCheck(`cd site && node ${gate} index.html`), true);
   assert.equal(runsLayoutCheck(`node ${gate} --start index.html --kind place`), false);
+  // Ending the build on the user's word runs no check, nor does asking the gate for help.
+  assert.equal(runsLayoutCheck(`node ${gate} --done "ship it as it is"`), false);
+  assert.equal(runsLayoutCheck(`node ${gate} --help`), false);
   assert.equal(runsLayoutCheck('node assets/layout/check.mjs --url index.html --sizes 1440x900,390x844'), true);
   assert.equal(runsLayoutCheck('git commit -m "ran node scripts/gate.mjs; node \'scripts/gate.mjs\' x"'), false);
   assert.equal(runsSomething(`node ${gate} index.html`), true);

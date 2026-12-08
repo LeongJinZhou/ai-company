@@ -32,11 +32,15 @@ export function designDocFor(file, exists) {
 // A project names the others in its docs/DESIGN.md, on the line "Built with: a, b"
 // (a public page adds taste-skill). A name is the skill's folder: <name>/SKILL.md.
 const EVERY_SCREEN = ['frontend-design'];
-const BUILT_WITH = /^[-*\s]*Built with:\s*([a-z0-9][a-z0-9-]*(?:\s*,\s*[a-z0-9][a-z0-9-]*)*)/im;
+const BUILT_WITH = /^[-*\s]*[*_]*Built with:[*_]*\s*(.*)$/im;
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 export const skillName = (path) => slashes(path).match(/\/([a-z0-9][a-z0-9-]*)\/SKILL\.md$/i)?.[1].toLowerCase() || '';
+// The names on the line, as written in markdown (bold, in backticks). A note in brackets ends
+// the list, and an entry that is not one name (", and others") is prose, not a skill.
 export function builtWith(designDoc) {
-  const named = String(designDoc || '').match(BUILT_WITH)?.[1].toLowerCase().split(/\s*,\s*/) || [];
+  const line = String(designDoc || '').match(BUILT_WITH)?.[1].split('(')[0] || '';
+  const named = line.toLowerCase().split(',').map((entry) => entry.replace(/[`*_]/g, '').trim().replace(/\.$/, '')).filter((entry) => NAME.test(entry));
   return [...new Set([...EVERY_SCREEN, ...named])];
 }
 
