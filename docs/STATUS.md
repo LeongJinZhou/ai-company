@@ -49,7 +49,7 @@ Each run with `claude -p` on an opus lead in a throwaway folder; cost from the r
 
 ## Open issues
 - 2.1.0 is switched on on the first founder's laptop only. Every other laptop gets it with `bash update.sh`, then a restart of Claude Code.
-- The screen-skills change is on the first founder's laptop only (local main). It is not pushed: a push to the public repo is the founder's decision.
+- The screen-skills change is on GitHub main (PR 37), not in a release yet. It is switched on on the first founder's laptop only; every other laptop gets it with `bash update.sh` (which installs `frontend-design`), then a restart of Claude Code.
 - From the review of the screen-skills change, left as they are (low): a Skill call marks both halves of `<plugin>:<skill>` as read, so any skill of a plugin named like a wanted folder counts; a line inside a heredoc body that starts with an interpreter and a quoted script counts as a run.
 - taste-skill was tried on one page, a place, with bundled photographs only. Not tried: a live photo search (it downloads files), a software or product page, a page inside an existing React project.
 - The trial page is not finished to the eye: blank ground under the hero words at 1440, about 250px blank under the photograph at 390, a closing photograph only 80px tall at 390, and a stand-in hero photograph of another city. ux-reviewer did not re-check the last fix round; the lead looked at both pictures.
