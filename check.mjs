@@ -150,6 +150,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   bad.push(...settingsProblems(settings, additions()));
   bad.push(...guardProblems(settings, guardHooks(), guardAnswers));
   bad.push(...ruleProblems(join(dest, 'skills', 'lessons')));
+  // The screen guard sends a session to this file; without it the guard would wait for a read of nothing.
+  if (!existsSync(join(dest, 'skills', 'design', 'SKILL.md'))) bad.push('design skill: skills/design/SKILL.md is missing; run bash update.sh');
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }

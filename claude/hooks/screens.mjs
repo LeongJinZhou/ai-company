@@ -38,8 +38,9 @@ export function unreadBeforeScreen(file, state, exists, skillFile) {
 }
 
 export const screenGateMessage = (file, unread) =>
-  `Guard: ${slashes(file)} is a screen. Before the first change to a screen, read: ${unread.map(slashes).join(' and ')}. ` +
-  'The first is the design skill; docs/DESIGN.md holds this product\'s look and every correction the founder gave. Then make the change again.';
+  `Guard: ${slashes(file)} is a screen. Before the first change to a screen, read ` +
+  unread.map((path) => `${slashes(path)} (${isDesignDoc(path) ? 'this product\'s look and every correction of it the founder gave' : 'the design skill'})`).join(' and ') +
+  '. Then make the change again.';
 
 // Marks a screen as changed: the check and the look that came before no longer count.
 export function screenChanged(state, file) {

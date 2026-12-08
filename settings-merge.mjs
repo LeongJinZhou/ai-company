@@ -36,9 +36,10 @@ export const additions = () => JSON.parse(readFileSync(join(kit, 'claude', 'sett
 
 const GUARD = 'claude/hooks/guard.mjs';
 // The tools the guards look at: both shells, the file tools, reading (the design skill, a picture),
-// and opening or picturing a page in any of the three browsers.
+// a sub-agent's hand-back (how it finishes in the desktop app), and opening or picturing a page
+// in any of the three browsers.
 const GUARDED_TOOLS = [
-  'Bash', 'PowerShell', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Read', 'Skill',
+  'Bash', 'PowerShell', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Read', 'Skill', 'SubagentHandback',
   'mcp__playwright__browser_navigate', 'mcp__playwright__browser_take_screenshot',
   'mcp__Claude_Browser__navigate', 'mcp__Claude_Browser__preview_start', 'mcp__Claude_Browser__computer',
   'mcp__claude-in-chrome__navigate', 'mcp__claude-in-chrome__computer',

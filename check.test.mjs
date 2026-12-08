@@ -190,7 +190,7 @@ test('the check fails on a laptop whose guards are off, do not answer, or hold a
   writeFileSync(join(dir, 'kit.md'), '- A lesson.\n  when: run \\btar\\b\n');
   writeFileSync(join(dir, 'SKILL.md'), '- Mine.\n  block: edit [unclosed\n');
   assert.deepEqual(ruleProblems(dir), ['lessons: SKILL.md: "block: edit [unclosed" is not a valid pattern']);
-  all(read('check.mjs'), [/guardProblems\(settings, guardHooks\(\), guardAnswers\)/, /ruleProblems\(join\(dest, 'skills', 'lessons'\)\)/]);
+  all(read('check.mjs'), [/guardProblems\(settings, guardHooks\(\), guardAnswers\)/, /ruleProblems\(join\(dest, 'skills', 'lessons'\)\)/, /existsSync\(join\(dest, 'skills', 'design', 'SKILL\.md'\)\)/]);
   // update.sh switches the guards on through the settings merge; nobody edits settings.json by hand.
   assert.match(read('settings-merge.mjs'), /withGuards\(merge\(current, wanted\), guards\)/);
 });

@@ -10,7 +10,8 @@ import { forgetOldSessions, readState, stateFile, writeState } from './state.mjs
 
 const SHELLS = new Set(['Bash', 'PowerShell']);
 const EDITORS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
-const RUNS_LAYOUT_CHECK = /layout-check|playwright(\.cmd)?\s+test/i;
+const HAND_BACK = 'SubagentHandback';
+const RUNS_LAYOUT_CHECK =/layout-check|playwright(\.cmd)?\s+test/i;
 
 export const CORRECTION_REMINDER =
   'Guard: if this message corrects your work or repeats an earlier request, write the lesson down before anything else ' +
@@ -59,6 +60,12 @@ export function beforeTool(input, state, world) {
     return { state };
   }
   if (tool === 'Skill') return { state: args.skill === 'design' ? { ...state, design: true } : state };
+  if (tool === HAND_BACK) {
+    // Seen in a live trial: in the desktop app a sub-agent finishes with this tool call and no
+    // SubagentStop event follows, so the finish gates speak here. Once, like every finish gate.
+    const stop = beforeStop({ stop_hook_active: Boolean(state.sentBack) }, state);
+    return stop.block ? { deny: stop.block, state: { ...state, sentBack: true } } : { state: { ...stop.state, sentBack: false } };
+  }
   // A screenshot taken in a browser is a look at the result too.
   const looked = /screenshot/i.test(tool) || (/__computer$/.test(tool) && /^(screenshot|zoom)$/.test(args.action || ''));
   const seen = looked ? { ...state, looked: true } : state;

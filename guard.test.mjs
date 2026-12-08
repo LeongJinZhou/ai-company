@@ -158,6 +158,20 @@ test('guard D: a session that changed code cannot finish before it ran something
   assert.deepEqual([answered.block, answered.state.code], [undefined, []]);
 });
 
+test('a sub-agent that hands back its report passes the finish gates first, once', () => {
+  const handBack = call('SubagentHandback', { report: 'done' });
+  const unrun = { code: ['/proj/src/a.ts'], ran: false };
+  const first = beforeTool(handBack, unrun, world());
+  assert.match(first.deny, /changed code \(\/proj\/src\/a\.ts\) and ran nothing/);
+  // Sent back once: the second hand-back goes through, and the next round starts clean.
+  const second = beforeTool(handBack, first.state, world());
+  assert.equal(second.deny, undefined);
+  assert.deepEqual([second.state.code, second.state.sentBack], [[], false]);
+  // A sub-agent that ran what it changed, or changed nothing, hands back at once.
+  assert.equal(beforeTool(handBack, { code: ['/proj/src/a.ts'], ran: true }, world()).deny, undefined);
+  assert.equal(beforeTool(handBack, {}, world()).deny, undefined);
+});
+
 test('a lesson with a rule line shows up once, or refuses every time', () => {
   const text = [
     '## Own lessons',
