@@ -405,6 +405,8 @@ test('screens are built with frontend-design, and public pages with taste-skill 
   ]);
   assert.match(read('claude/templates/DESIGN.md'), /^- Built with: frontend-design$/m);
   all(read('claude/agents/frontend-dev.md'), [/Anthropic's frontend-design for every\s+screen/, /taste-skill as well for a public page, and then its whole run/, /its `GATE:` line/]);
+  // Seen in the first trial: a builder passed taste-skill's gate by waiving its last FAIL, and reported a page it called empty itself.
+  all(read('claude/agents/frontend-dev.md'), [/A passed check is not a finished screen/, /fix that before you report/, /Never waive a check to\s+reach a pass/]);
   all(read('claude/agents/ux-reviewer.md'), [/Read what the builder had to read/, /frontend-design's list of looks that read as generated/, /run its `consistency\.mjs --quick` once/, /for each waiver in `\.taste-skill\/waivers\.json`\s+say whether its reason holds/]);
   all(read('claude/rules/skill-map.md'), [
     /\| Every screen \| none: read the file \| frontend-design@claude-plugins-official/,
