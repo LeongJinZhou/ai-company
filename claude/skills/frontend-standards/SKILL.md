@@ -9,6 +9,7 @@ Logic
   are for convenience only).
 - Hide actions the role can't do (for looks; the server decides).
 Quality
+- The look comes first: the design skill and the project's docs/DESIGN.md.
 - Small components, one design system, shared design tokens.
 - Mobile-first: works on a phone screen first.
 - WCAG 2.2 AA: labels on inputs, full keyboard use, visible focus,

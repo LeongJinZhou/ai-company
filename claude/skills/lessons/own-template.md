@@ -12,4 +12,11 @@ newest first, 60 lines at most. When a task teaches something a later project
 needs, add it here. Git ignores this file, so what you write never leaves
 this laptop: keep a copy if the laptop is all you have.
 
+A lesson with a clear moment gets a rule line under it (indented, not counted
+in the 60), and a guard then brings the lesson by itself:
+`when: run <pattern>` before a shell command that matches, `when: edit
+<pattern>` before a change to a file whose path matches, each once per
+session. `block:` in place of `when:` refuses, every time: use it after the
+second correction of the same kind. The pattern is a regular expression.
+
 ## Own lessons

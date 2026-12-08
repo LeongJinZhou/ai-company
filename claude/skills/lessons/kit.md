@@ -16,6 +16,17 @@ client names, no dates).
   is good.
 - A comparison in the prompt ("like a shirt shop") is design direction, not
   only content.
+- A founder asked for motion and for aligned screens many times, in words.
+  What ended it was a guard and a check that measures, not one more rule.
+
+## Results
+- One founder's corrections, counted over 640 messages: after slowness, the
+  most frequent were "done" that was broken on open (a blank page, an error
+  page) and features that did not work. Open the product and use the thing
+  itself before the word "done".
+- A package for a server is built fresh from the repo every time, never
+  patched from an older upload: stale files rolled back live fixes.
+  when: run \b(zip|tar)\b.*\b(upload|deploy|release|dist)
 
 ## Platforms
 - GitHub public events API: about 60 requests an hour without a token, and
@@ -43,6 +54,8 @@ client names, no dates).
   the project, show one plan, let the founder correct by looking.
 - "It works" was reported as if it meant "it is good". Say what was verified
   and what only the founder can judge.
+- A rule that sessions skipped (read the design skill, look at the picture)
+  was skipped in most sessions until a hook refused the next step.
 
 ## Windows
 - A long-running Vite dev server can serve an old copy of an edited file.

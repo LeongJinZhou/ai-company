@@ -27,4 +27,4 @@ description: Starts a new project for the founder - folder, git, private GitHub 
     "enforce_admins":false,
     "required_pull_request_reviews":{"required_approving_review_count":0},
     "restrictions":null}
-6. Run the brief-to-spec skill (adopted project with code: read the code and run it first). It ends with the founder's yes to one short plan for the whole project: docs/SPEC.md with its slices, and the skills list in CLAUDE.md under `## Skills`.
+6. Run the brief-to-spec skill (adopted project with code: read the code and run it first). It ends with one short plan for the whole project, shown to the founder and built at once: docs/SPEC.md with its slices, docs/DESIGN.md when the project has screens, and the skills list in CLAUDE.md under `## Skills`.

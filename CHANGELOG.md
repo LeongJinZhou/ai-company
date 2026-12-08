@@ -4,6 +4,21 @@ All notable changes to this repo are listed here, in the Keep a Changelog format
 
 ## [Unreleased]
 
+### Added
+- Guards: hooks that refuse what a written rule did not stop. `bash update.sh` adds them to the `hooks` section of `~/.claude/settings.json` (hooks of your own stay), and `check.mjs` fails when one is off or when the guard file does not answer. A: a file write through the shell is refused (redirect, tee, `sed -i`, heredoc, inline code that writes, PowerShell `Set-Content` and `Out-File`), in Bash and PowerShell. B: a screen file cannot change before the session read the design skill and the project's `docs/DESIGN.md`. C: a session that changed a screen cannot finish before the layout check ran and it looked at a picture. D: a session that changed code cannot finish before it ran something after the last change. C and D speak once per round of changes. A sub-agent is guarded on its own
+- Lessons with a rule line: `when: run <pattern>` or `when: edit <pattern>` under a lesson shows it at that moment, once per session; `block:` refuses, every time. `check.mjs` reports a rule line with a broken pattern. A pattern that matches almost anything is not used, and a lessons file is never held back by a lesson, so a bad rule can always be taken out
+- Every message of the founder carries one line: a correction is written down as a lesson before the fix
+- The company's own `design` skill: direction before code, what makes a screen look generic, type, colour, space, motion, every state, and the look with your own eyes. It is always listed; the three design plugins stay off. A new template `DESIGN.md` holds a product's look and every correction of it the founder gave
+- A second brain: after two failed tries the lead asks Antigravity one narrow question (`agy -p`, plan mode, from an empty folder, the question passed from a file), when it is installed. The question goes to Google: never a repo, a secret, personal data, a client's name or an internal document
+- The kit's lessons have a section "Results"
+
+### Changed
+- BREAKING: the lead decides in the founder's place. The plan is shown and built at once; there is no wait for a yes. Commit, push, pull request and merge are the lead's, after the push-live check, on green CI and the checked commit. Still the founder's: deploying to production, deleting data or a repo, a database change that can lose data, a force push, making a repo public, a push to a repo that is public or someone else's, messages to real people, a paid service, secrets, switching off or weakening a guard, a test or a security rule, a choice between two products that costs days when wrong, and changing the handbook, rules, agents, plugins or settings
+- Big work is cut into small parts, each built, checked and saved before the next. Builder agents run when parts share no files and that saves time, no longer only when the founder asks
+- A second correction of the same kind becomes a guard (`block:`, or a check that fails); before, it was a proposal that waited for a yes
+- The handbook's budget is 220 lines and 12100 bytes (was 195 and 10500): about 400 tokens more in every session
+- Why: counted over one founder's 640 messages, 126 were corrections. The most frequent after slowness: "done" that was broken on open, screens out of line, features that did not work, no motion. Of 60 sessions that built screens, 7 had read a design skill
+
 ### Fixed
 - The layout check, after review: a field is never named by what was typed into it, so a password cannot reach a test report; a picture cropped by a frame that hides its overflow is no longer a defect; text cut by a fixed-height frame around it is found; a page that did not load is reported as not checked, not as clean; `2.0rem` is read as a raw spacing value; pictures of two addresses that differ only in their query no longer overwrite each other; scroll positions are put back after measuring. It now checks 320, 390 and 1280 px, because the layout rules name 320px. Started from `~/.claude/templates`, a linked folder, the shell form did nothing; it now starts there too
 

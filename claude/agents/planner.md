@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Turns an approved docs/SPEC.md and docs/ARCHITECTURE.md into docs/PLAN.md. Use only on a large project, after the founder's yes to the plan, to cut the work into slices.
+description: Turns an approved docs/SPEC.md and docs/ARCHITECTURE.md into docs/PLAN.md. Use only on a large project, once the lead has shown its plan, to cut the work into slices.
 tools: Read, Write, Glob, Grep
 model: opus
 ---

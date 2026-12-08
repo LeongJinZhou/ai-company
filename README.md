@@ -13,12 +13,14 @@ One person who builds software products with Claude Code and wants results to lo
 
 ```mermaid
 flowchart TD
-    F["Founder<br>a topic and a few rough points,<br>one yes to the plan"] --> L["Lead: the main session<br>studies, proposes, builds,<br>checks and shows"]
+    F["Founder<br>a topic and a few rough points,<br>then only looks"] --> L["Lead: the main session<br>studies, decides, builds,<br>checks and shows"]
     L --> S["Skills, picked per task<br>a design skill for every screen,<br>frontend, backend and security standards"]
     L --> W["13 staff agents<br>independent reviewers for code, security<br>and screens; builders for independent parts"]
     R["Always on<br>security and testing rules"] -.-> L
     R -.-> W
-    D["Only the founder decides<br>deploy, delete, publish, pay, secrets,<br>commit, merge and release"] -.-> L
+    D["Only the founder decides<br>deploy, delete, publish, pay, secrets,<br>switching a guard off"] -.-> L
+    G["Guards (hooks), always on<br>refuse a shell file write, a screen change<br>before the design skill, an unrun finish"] -.-> L
+    G -.-> W
 ```
 
 ## From order to result
@@ -28,23 +30,27 @@ flowchart TD
     A["Order: a topic and rough points"] --> B["1. Study<br>read and run the project, or find out<br>what a good product of this kind has"]
     B --> S{"Small order?<br>a fix or one clear tweak"}
     S -- yes --> D
-    S -- no --> C["2. Propose<br>one plan, 15 lines at most: build, look,<br>data and security, left out, skills"]
-    C --> Y{"Founder says yes?"}
-    Y -- "change a line" --> C
-    Y -- yes --> D["3. Build<br>with the plan's skills: design for every screen,<br>clean code, security from the first line"]
+    S -- no --> C["2. Decide<br>one plan, 15 lines at most: build, look,<br>data and security, left out, skills"]
+    C -- "shown, then built at once" --> D["3. Build<br>in small parts, with the plan's skills: design for every screen,<br>clean code, security from the first line"]
+    C -. "holds a thing only the founder decides" .-> Y{"Founder says yes?"}
+    Y -- yes --> D
     D --> E["4. Check<br>fast, by the lead alone: tools, the tests of<br>the changed files and a real browser"]
     E -- "something is off" --> D
-    E -- good --> G["5. Show<br>screenshot or URL, what was assumed,<br>what is not done"]
-    G --> L["Push live, on the founder's word:<br>every test, then independent reviewers<br>on all that changed since the last one"]
-    G --> H["Commit, merge, release:<br>only on the founder's word"]
+    E -- good --> G["5. Show<br>screenshot or URL, what was decided<br>and assumed, what is not done"]
+    G --> L["Push live, before a merge:<br>every test, then independent reviewers<br>on all that changed since the last one"]
+    L --> H["Commit, push, merge: the lead,<br>on green CI and the checked commit"]
     G --> P["Production, on the founder's word:<br>full sweep of the whole product<br>before real users or real data"]
 ```
 
 The lead also thinks like a business partner. For a new product or a large feature it works out who it is for, what already exists, the simpler way and what it costs to run, and the plan says why the product is worth building and gives plain advice when it would build less or something different. What the company learns across projects goes into one short skill, lessons, read when a project starts. It has two files in `claude/skills/lessons/`. `kit.md` holds the lessons that come with the kit: it is in this repo, every laptop has the same one, and `bash update.sh` brings new lessons. `SKILL.md` is yours: `update.sh` creates it once, the company adds your own lessons there, and git ignores it, so your notes never leave your laptop. It lives inside your clone of this repo: keep a copy before you delete or re-clone that folder.
 
-There are three checks. Building (steps 1 to 5) is the default and is fast: the lead alone runs lint, typecheck, gitleaks, the tests of the files the change touched and a real browser, with no reviewers, no sub-agents and no pull request. Push live, on the founder's word "push live", is the full check of all that changed since the last one: every test, then a code-reviewer, and a reviewer of their own for new screens and risky changes; the builder never has the last word. Production is the full sweep of the whole product, run once on the founder's word "production" before real users or real data: every test level, semgrep, the full security checklist, every dependency, every screen and endpoint.
+There are three checks. Building (steps 1 to 5) is the default and is fast: the lead alone runs lint, typecheck, gitleaks, the tests of the files the change touched and a real browser, with no reviewers, no sub-agents and no pull request. Push live, before a merge or on the founder's word "push live", is the full check of all that changed since the last one: every test, then a code-reviewer, and a reviewer of their own for new screens and risky changes; the builder never has the last word. Production is the full sweep of the whole product, run once on the founder's word "production" before real users or real data: every test level, semgrep, the full security checklist, every dependency, every screen and endpoint.
 
-The founder is not interviewed: no rounds of questions. The lead fills the gaps itself from the order, the project and what a good product of that kind has, and puts every choice in the plan. The founder is asked first only for outward or irreversible actions: deploying to production, deleting data or a repo, a force push, making a repo public, messages to real people, a paid service, secrets, and commit, merge and release. Changing the company itself also needs the founder's yes.
+The founder is not interviewed: no rounds of questions. The lead fills the gaps itself from the order, the project and what a good product of that kind has, and puts every choice in the plan. It then builds at once: the founder looks, and changes a line when one is wrong. The lead decides in the founder's place, commit, push and merge included. The founder is asked first only for outward or irreversible actions: deploying to production, deleting data or a repo, a force push, making a repo public, a push to a repo that is public or someone else's, messages to real people, a paid service, secrets, and switching off or weakening a guard, a test or a security rule. Changing the company itself also needs the founder's yes.
+
+Guards make the rules hold. A rule in a handbook can be skipped; a guard is a small script (`claude/hooks/`) that Claude Code runs before a tool call and before a session finishes, and it refuses. Four are on: a file write through the shell is refused (it is not shown as a diff, and it walks past the lock on `.env`); a screen file cannot change before the session has read the design skill and the project's `docs/DESIGN.md`; a session that changed a screen cannot finish before the layout check ran and it looked at a picture of the result; a session that changed code cannot finish before it ran something after the last change. The last two speak once per round of changes, so a session that cannot run the product says so and goes on. The guards catch slips, not someone who hides a write on purpose: a guard that breaks lets the work go on, so the security rules and the `.env` lock stay the real protection.
+
+The company learns without being asked twice. Every message of the founder carries one line: a correction is written down as a lesson before the fix, and a correction of a screen's look also goes into that project's `docs/DESIGN.md`. A lesson can carry a rule line under it: `when: run <pattern>` or `when: edit <pattern>` shows the lesson at the moment a matching command runs or a matching file changes, once per session; `block:` in place of `when:` refuses, every time. A second correction of the same kind becomes a `block:` line or a check. When the lead is stuck after two tries and Antigravity is installed, it asks Antigravity one narrow question from an empty folder, with only the lines the question needs, and checks the answer before using it. The question goes to Google, so it never holds a repo, a secret, personal data, a client's name or an internal document; it is passed from a file, never typed into the command line.
 
 ## What is in here
 
@@ -53,8 +59,9 @@ The founder is not interviewed: no rounds of questions. The lead fills the gaps 
 | `claude/CLAUDE.md` | The handbook every session reads first |
 | `claude/rules/` | Always-on rules: security, testing and the skill map. Every file here loads into every session, so nothing else goes in |
 | `claude/agents/` | 13 staff agents |
-| `claude/skills/` | 8 company skills: new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed) |
-| `claude/templates/` | 5 project templates, and the layout check a project copies in: it measures a screen at phone and laptop width and frames what is out of line |
+| `claude/hooks/` | The guards: `guard.mjs` is what Claude Code runs; the rules are in the files beside it |
+| `claude/skills/` | 9 company skills: design (the look of every screen; a guard makes a session read it), new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed) |
+| `claude/templates/` | 6 project templates (one is `DESIGN.md`: a product's look and the founder's corrections of it), and the layout check a project copies in: it measures a screen at phone and laptop width and frames what is out of line |
 | `claude/git-hooks/` | 2 git hooks: commit-msg, pre-commit |
 | `plugins.txt` | Every plugin, and whether it is on or off |
 | `refs.txt` | 4 reference repos kept in `~/.claude/vendor` |
@@ -82,6 +89,7 @@ The installer changes your machine. Read `install-windows.bat` or `install-mac.c
 - GitHub CLI asks you to sign in (`gh auth login`) if you are not signed in.
 - Claude Code: the Playwright MCP server, the Sentry MCP server, every plugin in `plugins.txt`, the built-in plugin `cc-plugin-you-should-know`, the 4 reference repos of `refs.txt` in `~/.claude/vendor`, and the myoffice skill from the repo named in `skills.txt`. Sentry is a connection to `https://mcp.sentry.dev/mcp` that the site-monitor agent uses; nothing is sent until you sign in with your own Sentry account. If you do not use Sentry, remove it: `claude mcp remove sentry -s user`.
 - `~/.claude/settings.json`: at install and on every `bash update.sh`, the keys of `claude/settings-additions.json` that your file lacks are added: the lead model (`opus`), ECC GateGuard off, no Claude attribution on commits and pull requests, the ccusage status line, and two permission lists. The first is a short allow list: GitHub's read commands (`gh pr view`, `gh pr checks`, `gh run view`) and the project's own checks, each as one exact command with no arguments (`npm test`, `npm run lint`, `npm run typecheck`, `vendor/bin/phpunit`, `gitleaks dir .`), run without a question. A check with arguments is not on it, because a flag could write any file. Push, merge, delete, deploy and database commands are not on it. The second locks `.env`: Claude's file tools cannot edit `.env`, `.env.local`, `.env.production` or `.env.staging` in any folder, in any permission mode; `.env.example` stays editable. A program that a session runs can still write the file: the lock stops an edit, not a script. If you already have an allow or a deny list, yours is kept and the kit's is not added. A value you set yourself is never changed. A key you delete is added again on the next update: to differ from the kit, set your own value instead of deleting the key. The file as it was before the first change is kept as `settings.json.backup`, unless a file of that name is already there. GateGuard is ECC's check-before-edit gate; the blast-radius plugin is the preview for risky shell commands.
+- The guards: the same step adds four entries to the `hooks` section of `~/.claude/settings.json` (`PreToolUse`, `UserPromptSubmit`, `Stop`, `SubagentStop`). Each runs `node <this repo>/claude/hooks/guard.mjs`, in every project on the machine. Hooks of your own stay as they are. The guards are the one thing a later update puts back when you remove them: to work without them, remove the entries after each update. They keep one small file per session in `~/.claude/state/ai-company-guard/`, with file paths and yes/no marks only (never a message, a command or a file's content), and delete it after 14 days. They send nothing anywhere.
 
 ## What it costs
 
