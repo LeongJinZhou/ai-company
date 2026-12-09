@@ -769,7 +769,7 @@ test('Antigravity checks screens and changed code, and the lead checks its answe
     /It reads `<ask>` only: look at each picture yourself for real people's data/, /one narrow question and only the lines it needs/,
     // Its answer is a claim: the lead tests each point, and says what it dropped.
     /not a reviewer agent: step 4 stays the\s+lead's own/, /Its answer is a claim, not a fact\. Test every point yourself/, /Drop what is false, with\s+one line why/,
-    /On a screen the lead checks each fix itself/,/Second check: N points, M\s+fixed, K dropped/, /what Antigravity builds or proposes, the lead\s+reviews like its own work/,
+    /On a screen the lead checks each fix itself/,/Second\s+check: N points, M\s+fixed, K\s+dropped/, /what Antigravity builds or proposes, the lead\s+reviews like its own work/,
   ]);
   assert.doesNotMatch(sc, /-p "<question>"/);
   // Every command that starts Antigravity reads only: plan mode, from the empty folder, the question from the file.
