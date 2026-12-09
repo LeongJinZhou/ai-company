@@ -507,7 +507,7 @@ test('the builder never has the last word on its own work', () => {
   // During an order the check is fast: measured in November 2026, test runs took 9 hours a day
   // and one order took three times the model steps once every change got the full check.
   all(section(md, '4\\. Check yourself'), [
-    /no reviewers, no sub-agents, no pull request/, /Tools first: lint, typecheck, gitleaks, and only the tests of the files\s+the change touched/,
+    /no reviewer agents, no sub-agents, no pull request/, /Tools first: lint, typecheck, gitleaks, and only the tests of the files\s+the change touched/,
     /Never the full suite here/, /Red means fix, not show/, /one saved browser test of its main path/, /hard-bug row of the skill map/,
   ]);
   // A screen is measured before it is shown: 23 of 60 screen sessions on one project never looked at
@@ -697,7 +697,7 @@ test('only the founder decides outward and irreversible actions; the lead decide
     /messages to real people/, /a paid service/, /secrets and credentials/,
     // A push to a public repo publishes; a push to someone else's repo reaches other people.
     /a push to a repo that is\s+public or someone else's/,
-    /switching off or weakening a guard, a test or a security rule/, /a choice\s+between two products that costs days when wrong/,
+    /switching off or weakening a guard, a test or a\s+security rule/, /a choice\s+between two products that costs days when wrong/,
     /Commit, push, pull request and merge are the lead's; github-secretary only\s+a release/,
     /Merge only after the push-live check, on green CI and the\s+checked commit/, /A merge that deploys to real users is deploying/,
     /Changing the company itself/, /needs the founder's yes to a change described in plain\s+words first; a lesson and its rule line do not/,
@@ -729,12 +729,53 @@ test('hard rules forbid shell file writes and false claims', () => {
     /only with the Write or Edit tools, never through the shell/, /unless you ran it and saw it work/, /Never delete, skip or weaken a test/,
     /Never commit secrets, \.env files, real people's data/, /Project repos are private\s+unless the founder says otherwise/, /Three failed tries/,
     // A second brain is asked before the founder is, with a narrow question and nothing private.
-    /Two failed tries at the same problem: ask Antigravity once, if installed/, /In an empty folder, Write one narrow question to q\.txt and run/,
-    // The question comes from a file: text put inside the quotes of a command line could run as a command.
-    /agy -p "\$\(cat q\.txt\)" --mode plan/,
-    /It goes to Google:\s+only the lines it needs, never a repo, a secret, personal data, a\s+client's name or an internal document/, /Check its answer before use/,
+    /Two failed tries at the same problem: ask Antigravity once \(second-check\s+skill\)/,
+    /It is Google: never a whole repo, a secret, real people's data\s+or an internal document/, /Check its answer before use/,
   ]);
   assert.doesNotMatch(rules, /-p "<question>"/);
+});
+
+test('Antigravity checks screens and changed code, and the lead checks its answer', () => {
+  const md = read('claude/CLAUDE.md');
+  // The builder passes what it missed while building: a second model looks before the founder does.
+  assert.match(section(md, '4\\. Check yourself'), /Then\s+Antigravity looks too \(second-check skill\); fix what is true/);
+  assert.match(section(md, 'Push live: the full check, once'), /Antigravity reads the changed code \(second-check skill\)/);
+  assert.match(read('claude/rules/skill-map.md'), /lessons, second-check/);
+  const sc = read('claude/skills/second-check/SKILL.md');
+  all(sc, [
+    /^name: second-check$/m,
+    // A laptop without it loses the second check, never the order.
+    /No `~\/\.gemini\/bin\/agy` on this laptop: skip the second check and say so/, /Never install it or sign in yourself/,
+    // What leaves the laptop is named, and so is what never does.
+    /Goes: pictures of screens that show fake seed data; the changed code of\s+this task \(the diff\); a question in neutral words/,
+    /Never: a whole repo, a `\.env` file, a secret or a key, real people's data\s+\(on a picture too\), an internal document \(docs\/, a brief, notes\), and in a\s+question no name of a client or a person/,
+    /Before each run: `gitleaks dir "<ask>"`\. A finding means nothing is sent/,
+    // It reads, it never writes. An empty folder is not a lock: the question forbids commands and other folders.
+    /always `--mode plan`, never\s+`--dangerously-skip-permissions`/, /from a new empty folder outside the project/,
+    /Read only the files in the folders\s+you were given, with your file reading tool\. Run no command/, /it does not lock the\s+disk/,
+    // The question comes from a file: text put inside the quotes of a command line could run as a command.
+    /Write the question to `<ask>\/q\.txt`\s+with the Write tool/, /cd "<ask>" && ~\/\.gemini\/bin\/agy -p "\$\(cat q\.txt\)" --mode plan --add-dir/,
+    // Code only, committed, without the project's documents; the lead reads what goes before it goes.
+    /Commit the change first/, /`<base>` is the\s+last commit already pushed/, /No such commit, or the change is most of the project: send nothing/,
+    /git -C "<project>" diff -W <base>\.\.\.HEAD --output="<ask>\/change\.diff" -- \. ":\(exclude,glob,icase\)\*\*\/docs\/\*\*" ":\(exclude,icase\)\*\.md" ":\(exclude,glob,icase\)\*\*\/\.claude\/\*\*" ":\(exclude,icase\)\*\.env\*" ":\(exclude,icase\)\*\.sql" ":\(exclude,icase\)\*\.csv" ":\(exclude,icase\)\*\.pem" ":\(exclude,icase\)\*\.key"/,
+    /Then look through change\.diff, before it goes/, /Only after that look and the gitleaks run/,
+    // The pictures live outside the project, so their folder does not name the project's path.
+    /`--out "<pictures>"`: a new folder outside the project that holds nothing\s+else/, /the file\s+name of every picture/,
+    /a timeout longer than the `--print-timeout` \(the\s+tool allows 600 seconds at most\)/, /--mode plan --print-timeout 540s/, /no full\s+path from an error text/,
+    // Before a push the builder never has the last word, on its fix either.
+    /In the push-live check the fix of its medium or\s+higher point goes back to it, in one more run on the new change/, /seed and fixture files made from real data, exports, dumps/,
+    // A question names no client and no person; a screen cannot hide the client's own logo.
+    /in a\s+question no name of a client or a person\. A picture or the code may show\s+the client's own name \(a logo, a title\); nothing more about the client/,
+    /It reads `<ask>` only: look at each picture yourself for real people's data/, /one narrow question and only the lines it needs/,
+    // Its answer is a claim: the lead tests each point, and says what it dropped.
+    /not a reviewer agent: step 4 stays the\s+lead's own/, /Its answer is a claim, not a fact\. Test every point yourself/, /Drop what is false, with\s+one line why/,
+    /On a screen the lead checks each fix itself/,/Second\s+check: N points, M\s+fixed, K\s+dropped/, /what Antigravity builds or proposes, the lead\s+reviews like its own work/,
+  ]);
+  assert.doesNotMatch(sc, /-p "<question>"/);
+  // Every command that starts Antigravity reads only: plan mode, from the empty folder, the question from the file.
+  const runs = sc.split(/\r?\n/).filter((line) => /bin\/agy /.test(line));
+  assert.equal(runs.length, 3, 'expected the three agy commands');
+  for (const line of runs) assert.match(line, /^\s+cd "<ask>" && ~\/\.gemini\/bin\/agy -p "\$\(cat q\.txt\)" --mode plan /, line);
 });
 
 test('agent models are pinned', () => {

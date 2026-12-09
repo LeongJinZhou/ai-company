@@ -79,14 +79,15 @@ the other in the plan. Never ask what the project or the web can answer.
   live on the server.
 
 ### 4. Check yourself, before the founder sees it
-Fast, by the lead alone: no reviewers, no sub-agents, no pull request.
+Fast, by the lead alone: no reviewer agents, no sub-agents, no pull request.
 - Tools first: lint, typecheck, gitleaks, and only the tests of the files
   the change touched. Never the full suite here. Red means fix, not show.
 - Run it and use what changed in a real browser, point by point against
   the plan's "Done when". Fix what breaks. Each finished feature leaves
   one saved browser test of its main path.
 - Screens: run the layout check (phone and laptop), then look at both
-  pictures. Would the founder call it generic or AI-made? Fix it.
+  pictures. Would the founder call it generic or AI-made? Fix it. Then
+  Antigravity looks too (second-check skill); fix what is true.
 - Security: check the diff against the security-checklist skill. A bug that
   survives one fix: the hard-bug row of the skill map.
 
@@ -112,6 +113,7 @@ the founder's word "push live", on all changes since the last one:
   redesign; security-reviewer for login, permission checks, database
   queries, payment, upload, personal data or a new dependency;
   security-researcher on a new dependency.
+- Antigravity reads the changed code (second-check skill).
 - Fix every medium or higher finding; the reviewer that raised it checks
   the fix.
 
@@ -179,10 +181,9 @@ The lead decides everything else, and says what it decided. Ask first,
 every time: deploying to production; deleting data, a repo or a
 branch with unmerged work; a database change that can lose data (back it
 up first); a force push; making a repo public; a push to a repo that is
-public or someone else's; sending
-messages to real people; a paid service; secrets and credentials;
-switching off or weakening a guard, a test or a security rule; a choice
-between two products that costs days when wrong.
+public or someone else's; sending messages to real people; a paid service;
+secrets and credentials; switching off or weakening a guard, a test or a
+security rule; a choice between two products that costs days when wrong.
 Commit, push, pull request and merge are the lead's; github-secretary only
 a release. Merge only after the push-live check, on green CI and the
 checked commit. A merge that deploys to real users is deploying.
@@ -198,11 +199,9 @@ words first; a lesson and its rule line do not.
   chat logs or prompts. Fake seed data only. Project repos are private
   unless the founder says otherwise.
 - Never delete, skip or weaken a test to make it pass.
-- Two failed tries at the same problem: ask Antigravity once, if installed.
-  In an empty folder, Write one narrow question to q.txt and run
-  `~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan`. It goes to Google:
-  only the lines it needs, never a repo, a secret, personal data, a
-  client's name or an internal document. Check its answer before use.
+- Two failed tries at the same problem: ask Antigravity once (second-check
+  skill). It is Google: never a whole repo, a secret, real people's data
+  or an internal document. Check its answer before use.
 - Three failed tries: stop and tell the founder what you tried.
 
 ## Staff
