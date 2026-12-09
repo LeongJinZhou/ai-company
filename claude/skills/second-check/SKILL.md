@@ -34,15 +34,19 @@ disk. So nothing in `<ask>`, in a picture or in the question may name a
 path that holds something from the Never list.
 Before each run: `gitleaks dir "<ask>"`. A finding means nothing is sent.
 It reads `<ask>` only: look at each picture yourself for real people's data.
+Give the Bash tool call a timeout longer than the `--print-timeout`, or the
+tool stops the run first.
 
 ### 1. Screens (step 4, every changed screen)
-After the layout check, with the phone and the laptop picture in a folder
-that holds nothing else:
+The layout check writes the phone and the laptop picture itself, with
+`--out "<pictures>"`: a new folder outside the project that holds nothing
+else. A picture folder inside the project would name the project's path.
 
-    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --add-dir "<folder of pictures>" --print-timeout 240s
+    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --add-dir "<pictures>" --print-timeout 240s
 
 q.txt says what kind of product it is and who uses it (two lines), the look
-(three lines, your own words) and the plan's "Done when" points, then:
+(three lines, your own words), the plan's "Done when" points and the file
+name of every picture, then:
 "Open every picture. List at most 10 faults, worst first: broken, generic
 or AI-made, unfinished, not matching the look, and what a product of this
 kind needs that is missing. For each: where, what is wrong, the fix in one
@@ -55,13 +59,17 @@ from). No such commit, or the change is most of the project: send nothing
 and say so. Git writes the code of the change into `<ask>`, without texts,
 settings and data files:
 
-    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude,glob)**/docs/**" ":(exclude)*.md" ":(exclude).claude" ":(exclude)*.env*" ":(exclude)*.sql" ":(exclude)*.csv"
-    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 600s
+    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude,glob,icase)**/docs/**" ":(exclude,icase)*.md" ":(exclude).claude" ":(exclude,icase)*.env*" ":(exclude,icase)*.sql" ":(exclude,icase)*.csv" ":(exclude,icase)*.pem" ":(exclude,icase)*.key"
 
 Leave out, the same way, every other file that holds real data or an
 internal text: seed and fixture files made from real data, exports, dumps.
-Look through change.diff once before it goes: `-W` adds the lines around a
-change, in a text file sometimes most of the file.
+Only in the ai-company kit itself, which is public and made of texts, the
+`*.md` exclude is dropped. Then look through change.diff, before it goes: `-W` adds the lines around
+a change, in a text file sometimes most of the file, and a removed line is
+sent too. Only after that look and the gitleaks run:
+
+    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 600s
+
 q.txt says what the change is for (two lines), then: "Read change.diff.
 List real faults only, worst first: wrong logic, a missing permission
 check, input that is not validated, a missing error path, a case the tests
@@ -70,7 +78,8 @@ high, medium or low. No style points."
 A very large change: one run per part.
 
 ### 3. Stuck (two failed tries at the same problem)
-q.txt holds one narrow question and only the lines it needs:
+q.txt holds one narrow question and only the lines it needs, with no full
+path from an error text:
 
     cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 240s
 
@@ -80,9 +89,11 @@ lead's own, and the lead judges every point.
 Its answer is a claim, not a fact. Test every point yourself: look at the
 picture, read the code, run the case. Fix what is true: in code, medium or
 higher; on a screen, everything a user would see. Drop what is false, with
-one line why. The lead checks each fix itself; a second run only after a
-large fix. The report to the founder says "Second check: N points, M
-fixed, K dropped", and names what was dropped.
+one line why. On a screen the lead checks each fix itself; a second run
+only after a large fix. In the push-live check the fix of its medium or
+higher point goes back to it, in one more run on the new change: the
+builder never has the last word. The report to the founder says "Second
+check: N points, M fixed, K dropped", and names what was dropped.
 
 The same holds the other way: what Antigravity builds or proposes, the lead
 reviews like its own work before it is used.

@@ -51,7 +51,7 @@ Each run with `claude -p` on an opus lead in a throwaway folder; cost from the r
 
 ## Open issues
 - The second check is not tried on a real project yet. No guard enforces it: it is a written rule and a skill, so a session can skip it. If it is skipped, make it part of the finish guard.
-- The second check: plan mode and an empty folder do not lock Antigravity out of the disk; in print mode it refused a shell command, but a file read by full path is not blocked. The question tells it to read only the given folders. A first try at reading a diff failed until the question forbade commands.
+- The second check: plan mode and an empty folder do not lock Antigravity out of the disk; in print mode it refused a shell command, but a file read by full path is not blocked. The question tells it to read only the given folders; a text inside a diff or on a picture could tell it otherwise (prompt injection), and known paths such as `~/.ssh` need no naming. Not solved: a real lock would need Antigravity's own permission settings or a restricted user. A first try at reading a diff failed until the question forbade commands.
 - The lighter way of building screens (pick of a look, real material, no taste-skill run) is not tried on a real page. Whether a page then looks less AI-made is for the first founder's eyes, on the next real order with screens.
 - 2.1.0 is switched on on the first founder's laptop only. Every other laptop gets it with `bash update.sh`, then a restart of Claude Code.
 - The screen-skills change is on GitHub main (PR 37), not in a release yet. It is switched on on the first founder's laptop only; every other laptop gets it with `bash update.sh` (which installs `frontend-design`), then a restart of Claude Code.
