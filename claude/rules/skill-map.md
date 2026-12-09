@@ -13,7 +13,8 @@ rules.
 
 The company's own skills are always there: design (every screen starts
 there), new-project, brief-to-spec, frontend-standards, backend-standards,
-security-checklist, scale-standards, product-sense, lessons.
+security-checklist, scale-standards, product-sense, lessons, second-check
+(Antigravity checks screens and changed code).
 
 Enable a plugin only when the task needs its commands, hooks or agents, for
 that project only, from the project folder:

@@ -1,0 +1,82 @@
+---
+name: second-check
+description: Antigravity (Google's agent, a different model) checks the lead's work, and the lead checks its answer - the pictures of every changed screen before the founder sees them, the changed code before a push, one narrow question when stuck. Use in step 4 for a screen, in the push-live check, and after two failed tries.
+---
+# Second check (Antigravity)
+
+The one who built a thing passes what it missed while building. A second
+model with fresh eyes finds it: about a minute for pictures, a few minutes
+for code, on the founder's Google quota, not on Claude tokens. It finds
+faults; it does not give a product its look (design skill).
+
+No `~/.gemini/bin/agy` on this laptop: skip the second check and say so in
+the report. Never install it or sign in yourself.
+
+## What goes to Google, and what never does
+Goes: pictures of screens that show fake seed data; the changed code of
+this task (the diff); a question in neutral words.
+Never: a whole repo, a `.env` file, a secret or a key, real people's data
+(on a picture too), an internal document (docs/, a brief, notes), and in a
+question no name of a client or a person.
+Antigravity never changes a file: always `--mode plan`, never
+`--dangerously-skip-permissions`.
+
+## How to ask
+Run these in the Bash tool, from a new empty folder outside the project
+(below: `<ask>`, always its full path). Write the question to `<ask>/q.txt`
+with the Write tool and pass it as `"$(cat q.txt)"`: text typed inside the
+quotes of a command could run as a command. Text piped to `agy` does not
+reach it. Every question ends with: "Read only the files in the folders
+you were given, with your file reading tool. Run no command."
+The empty folder keeps the project out of its way; it does not lock the
+disk. So nothing in `<ask>`, in a picture or in the question may name a
+path that holds something from the Never list.
+Before each run: `gitleaks dir "<ask>"`. A finding means nothing is sent.
+
+### 1. Screens (step 4, every changed screen)
+After the layout check, with the phone and the laptop picture in a folder
+that holds nothing else:
+
+    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --add-dir "<folder of pictures>" --print-timeout 240s
+
+q.txt says what kind of product it is and who uses it (two lines), the look
+(three lines, your own words) and the plan's "Done when" points, then:
+"Open every picture. List at most 10 faults, worst first: broken, generic
+or AI-made, unfinished, not matching the look, and what a product of this
+kind needs that is missing. For each: where, what is wrong, the fix in one
+line. If a picture did not open, say so and stop."
+
+### 2. Changed code (push-live check)
+Commit the change first: git sends only what is committed. Git writes the
+code of the change into `<ask>`, without docs and without data files:
+
+    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude)docs" ":(exclude)*.env*"
+    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 600s
+
+Leave out, the same way, every other file that holds real data or an
+internal text. Look through change.diff once before it goes: `-W` adds the
+lines around a change, in a text file sometimes most of the file.
+q.txt says what the change is for (two lines), then: "Read change.diff.
+List real faults only, worst first: wrong logic, a missing permission
+check, input that is not validated, a missing error path, a case the tests
+miss. For each: file and line, what goes wrong with which input, and
+high, medium or low. No style points."
+A very large change: one run per part.
+
+### 3. Stuck (two failed tries at the same problem)
+q.txt holds one narrow question and only the lines it needs:
+
+    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 240s
+
+## Then check its answer
+Antigravity is a tool the lead runs, not a reviewer agent: step 4 stays the
+lead's own, and the lead judges every point.
+Its answer is a claim, not a fact. Test every point yourself: look at the
+picture, read the code, run the case. Fix what is true: in code, medium or
+higher; on a screen, everything a user would see. Drop what is false, with
+one line why. The lead checks each fix itself; a second run only after a
+large fix. The report to the founder says "Second check: N points, M
+fixed, K dropped", and names what was dropped.
+
+The same holds the other way: what Antigravity builds or proposes, the lead
+reviews like its own work before it is used.
