@@ -60,9 +60,8 @@ settings and data files:
 
 Leave out, the same way, every other file that holds real data or an
 internal text: seed and fixture files made from real data, exports, dumps.
-In a repo that is public, its own texts may go. Look through change.diff
-once before it goes: `-W` adds the lines around a change, in a text file
-sometimes most of the file.
+Look through change.diff once before it goes: `-W` adds the lines around a
+change, in a text file sometimes most of the file.
 q.txt says what the change is for (two lines), then: "Read change.diff.
 List real faults only, worst first: wrong logic, a missing permission
 check, input that is not validated, a missing error path, a case the tests
