@@ -757,11 +757,11 @@ test('Antigravity checks screens and changed code, and the lead checks its answe
     /Write the question to `<ask>\/q\.txt`\s+with the Write tool/, /cd "<ask>" && ~\/\.gemini\/bin\/agy -p "\$\(cat q\.txt\)" --mode plan --add-dir/,
     // Code only, committed, without the project's documents; the lead reads what goes before it goes.
     /Commit the change first/, /`<base>` is the\s+last commit already pushed/, /No such commit, or the change is most of the project: send nothing/,
-    /git -C "<project>" diff -W <base>\.\.\.HEAD --output="<ask>\/change\.diff" -- \. ":\(exclude,glob,icase\)\*\*\/docs\/\*\*" ":\(exclude,icase\)\*\.md" ":\(exclude\)\.claude" ":\(exclude,icase\)\*\.env\*" ":\(exclude,icase\)\*\.sql" ":\(exclude,icase\)\*\.csv" ":\(exclude,icase\)\*\.pem" ":\(exclude,icase\)\*\.key"/,
+    /git -C "<project>" diff -W <base>\.\.\.HEAD --output="<ask>\/change\.diff" -- \. ":\(exclude,glob,icase\)\*\*\/docs\/\*\*" ":\(exclude,icase\)\*\.md" ":\(exclude,glob,icase\)\*\*\/\.claude\/\*\*" ":\(exclude,icase\)\*\.env\*" ":\(exclude,icase\)\*\.sql" ":\(exclude,icase\)\*\.csv" ":\(exclude,icase\)\*\.pem" ":\(exclude,icase\)\*\.key"/,
     /Then look through change\.diff, before it goes/, /Only after that look and the gitleaks run/,
     // The pictures live outside the project, so their folder does not name the project's path.
     /`--out "<pictures>"`: a new folder outside the project that holds nothing\s+else/, /the file\s+name of every picture/,
-    /a timeout longer than the `--print-timeout`/, /no full\s+path from an error text/,
+    /a timeout longer than the `--print-timeout` \(the\s+tool allows 600 seconds at most\)/, /--mode plan --print-timeout 540s/, /no full\s+path from an error text/,
     // Before a push the builder never has the last word, on its fix either.
     /In the push-live check the fix of its medium or\s+higher point goes back to it, in one more run on the new change/, /seed and fixture files made from real data, exports, dumps/,
     // A question names no client and no person; a screen cannot hide the client's own logo.

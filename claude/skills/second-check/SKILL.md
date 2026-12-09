@@ -34,13 +34,13 @@ disk. So nothing in `<ask>`, in a picture or in the question may name a
 path that holds something from the Never list.
 Before each run: `gitleaks dir "<ask>"`. A finding means nothing is sent.
 It reads `<ask>` only: look at each picture yourself for real people's data.
-Give the Bash tool call a timeout longer than the `--print-timeout`, or the
-tool stops the run first.
+Give the Bash tool call a timeout longer than the `--print-timeout` (the
+tool allows 600 seconds at most), or the tool stops the run first.
 
 ### 1. Screens (step 4, every changed screen)
 The layout check writes the phone and the laptop picture itself, with
 `--out "<pictures>"`: a new folder outside the project that holds nothing
-else. A picture folder inside the project would name the project's path.
+else, always its full path. A picture folder inside the project would name the project's path.
 
     cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --add-dir "<pictures>" --print-timeout 240s
 
@@ -59,7 +59,7 @@ from). No such commit, or the change is most of the project: send nothing
 and say so. Git writes the code of the change into `<ask>`, without texts,
 settings and data files:
 
-    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude,glob,icase)**/docs/**" ":(exclude,icase)*.md" ":(exclude).claude" ":(exclude,icase)*.env*" ":(exclude,icase)*.sql" ":(exclude,icase)*.csv" ":(exclude,icase)*.pem" ":(exclude,icase)*.key"
+    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude,glob,icase)**/docs/**" ":(exclude,icase)*.md" ":(exclude,glob,icase)**/.claude/**" ":(exclude,icase)*.env*" ":(exclude,icase)*.sql" ":(exclude,icase)*.csv" ":(exclude,icase)*.pem" ":(exclude,icase)*.key"
 
 Leave out, the same way, every other file that holds real data or an
 internal text: seed and fixture files made from real data, exports, dumps.
@@ -68,7 +68,7 @@ Only in the ai-company kit itself, which is public and made of texts, the
 a change, in a text file sometimes most of the file, and a removed line is
 sent too. Only after that look and the gitleaks run:
 
-    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 600s
+    cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 540s
 
 q.txt says what the change is for (two lines), then: "Read change.diff.
 List real faults only, worst first: wrong logic, a missing permission
