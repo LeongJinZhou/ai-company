@@ -79,7 +79,7 @@ the other in the plan. Never ask what the project or the web can answer.
   live on the server.
 
 ### 4. Check yourself, before the founder sees it
-Fast, by the lead alone: no reviewers, no sub-agents, no pull request.
+Fast, by the lead alone: no reviewer agents, no sub-agents, no pull request.
 - Tools first: lint, typecheck, gitleaks, and only the tests of the files
   the change touched. Never the full suite here. Red means fix, not show.
 - Run it and use what changed in a real browser, point by point against
@@ -200,8 +200,8 @@ words first; a lesson and its rule line do not.
   unless the founder says otherwise.
 - Never delete, skip or weaken a test to make it pass.
 - Two failed tries at the same problem: ask Antigravity once (second-check
-  skill). It is Google: never a whole repo, a secret, real people's data,
-  a client's name or an internal document. Check its answer before use.
+  skill). It is Google: never a whole repo, a secret, real people's data
+  or an internal document. Check its answer before use.
 - Three failed tries: stop and tell the founder what you tried.
 
 ## Staff

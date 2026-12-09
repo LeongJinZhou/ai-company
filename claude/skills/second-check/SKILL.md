@@ -17,7 +17,8 @@ Goes: pictures of screens that show fake seed data; the changed code of
 this task (the diff); a question in neutral words.
 Never: a whole repo, a `.env` file, a secret or a key, real people's data
 (on a picture too), an internal document (docs/, a brief, notes), and in a
-question no name of a client or a person.
+question no name of a client or a person. A picture or the code may show
+the client's own name (a logo, a title); nothing more about the client.
 Antigravity never changes a file: always `--mode plan`, never
 `--dangerously-skip-permissions`.
 
@@ -32,6 +33,7 @@ The empty folder keeps the project out of its way; it does not lock the
 disk. So nothing in `<ask>`, in a picture or in the question may name a
 path that holds something from the Never list.
 Before each run: `gitleaks dir "<ask>"`. A finding means nothing is sent.
+It reads `<ask>` only: look at each picture yourself for real people's data.
 
 ### 1. Screens (step 4, every changed screen)
 After the layout check, with the phone and the laptop picture in a folder
@@ -47,15 +49,20 @@ kind needs that is missing. For each: where, what is wrong, the fix in one
 line. If a picture did not open, say so and stop."
 
 ### 2. Changed code (push-live check)
-Commit the change first: git sends only what is committed. Git writes the
-code of the change into `<ask>`, without docs and without data files:
+Commit the change first: git sends only what is committed. `<base>` is the
+last commit already pushed (`origin/main`, or the branch the work started
+from). No such commit, or the change is most of the project: send nothing
+and say so. Git writes the code of the change into `<ask>`, without texts,
+settings and data files:
 
-    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude)docs" ":(exclude)*.env*"
+    git -C "<project>" diff -W <base>...HEAD --output="<ask>/change.diff" -- . ":(exclude,glob)**/docs/**" ":(exclude)*.md" ":(exclude).claude" ":(exclude)*.env*" ":(exclude)*.sql" ":(exclude)*.csv"
     cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 600s
 
 Leave out, the same way, every other file that holds real data or an
-internal text. Look through change.diff once before it goes: `-W` adds the
-lines around a change, in a text file sometimes most of the file.
+internal text: seed and fixture files made from real data, exports, dumps.
+In a repo that is public, its own texts may go. Look through change.diff
+once before it goes: `-W` adds the lines around a change, in a text file
+sometimes most of the file.
 q.txt says what the change is for (two lines), then: "Read change.diff.
 List real faults only, worst first: wrong logic, a missing permission
 check, input that is not validated, a missing error path, a case the tests
