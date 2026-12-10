@@ -252,6 +252,65 @@ test('guard D: a session that changed code cannot finish before it ran something
   assert.deepEqual([answered.block, answered.state.code], [undefined, []]);
 });
 
+test('guard E: code cannot change before the engineering skill was read', () => {
+  const skill = '/home/me/.claude/skills/engineering/SKILL.md';
+  const laptop = (files = []) => world(files, [], { findSkill: (name) => (name === 'engineering' ? skill : '') });
+  const code = '/proj/src/server.ts';
+
+  const first = beforeTool(call('Edit', { file_path: code }), {}, laptop());
+  assert.match(first.deny, /is code\. Before the first change to code, read/);
+  assert.ok(first.deny.includes(skill), 'the refusal does not name the file to read');
+  assert.equal(first.state, undefined, 'a refused change is not counted as a change');
+
+  // Reading the file, with either slash, opens the gate for the rest of the session.
+  const read = beforeTool(call('Read', { file_path: 'C:\\Users\\me\\.claude\\skills\\engineering\\SKILL.md' }), {}, laptop()).state;
+  const second = beforeTool(call('Edit', { file_path: code }), read, laptop());
+  assert.equal(second.deny, undefined);
+  assert.deepEqual(second.state.code, [code]);
+  assert.equal(beforeTool(call('Write', { file_path: '/proj/src/other.ts' }), second.state, laptop()).deny, undefined);
+  // Loading it as a skill counts as reading it. Another skill does not.
+  const viaSkill = beforeTool(call('Skill', { skill: 'engineering' }), {}, laptop()).state;
+  assert.equal(beforeTool(call('Write', { file_path: code }), viaSkill, laptop()).deny, undefined);
+  const other = beforeTool(call('Read', { file_path: '/home/me/.claude/skills/backend-standards/SKILL.md' }), {}, laptop()).state;
+  assert.ok(beforeTool(call('Write', { file_path: code }), other, laptop()).deny);
+
+  // Notes, the skill itself and a scratch file are not code: never held back.
+  for (const file of ['/proj/docs/STATUS.md', '/proj/README.md', skill, 'C:\\Users\\me\\AppData\\Local\\Temp\\try.mjs']) {
+    assert.equal(beforeTool(call('Write', { file_path: file }), {}, laptop()).deny, undefined, file);
+  }
+  // A laptop without the skill has nothing to read: nothing is held back.
+  assert.equal(beforeTool(call('Edit', { file_path: code }), {}, world()).deny, undefined);
+
+  // A screen is code too: one refusal names everything unread, and each read takes its part away.
+  const screen = '/proj/src/pages/Home.tsx';
+  const both = beforeTool(call('Edit', { file_path: screen }), {}, laptop());
+  assert.ok(both.deny.includes(skill) && both.deny.includes(SKILL), 'one refusal names both skills');
+  const lookOnly = beforeTool(call('Edit', { file_path: screen }), { design: true }, laptop());
+  assert.ok(lookOnly.deny.includes(skill) && !lookOnly.deny.includes(SKILL));
+  const codeOnly = beforeTool(call('Edit', { file_path: screen }), read, laptop());
+  assert.ok(codeOnly.deny.includes(SKILL) && !codeOnly.deny.includes(skill));
+  assert.equal(beforeTool(call('Edit', { file_path: screen }), { ...read, design: true }, laptop()).deny, undefined);
+});
+
+test('guard E, through the guard file: the lead and each sub-agent read the skill themselves', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'guard-home-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const skill = join(home, 'skills', 'engineering', 'SKILL.md');
+  mkdirSync(dirname(skill), { recursive: true });
+  writeFileSync(skill, '# Engineering\n');
+  const session = { session_id: 'eng-1', cwd: home, hook_event_name: 'PreToolUse' };
+  // Outside the temp folder: a file in a temp folder is a scratch file, not the product's code.
+  const edit = { ...session, tool_name: 'Edit', tool_input: { file_path: join(kit, 'no-such-project', 'src', 'server.ts') } };
+
+  const refused = JSON.parse(run(edit, home).out).hookSpecificOutput;
+  assert.equal(refused.permissionDecision, 'deny');
+  assert.ok(refused.permissionDecisionReason.includes(skill.replace(/\\/g, '/')), refused.permissionDecisionReason);
+  run({ ...session, tool_name: 'Read', tool_input: { file_path: skill } }, home);
+  assert.equal(run(edit, home).out, '');
+  // What the lead read does not count for a sub-agent.
+  assert.match(JSON.parse(run({ ...edit, agent_id: 'agent-3', agent_type: 'backend-dev' }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+});
+
 test('a sub-agent that hands back its report passes the finish gates first, once', () => {
   const handBack = call('SubagentHandback', { report: 'done' });
   const unrun = { code: ['/proj/src/a.ts'], ran: false };
