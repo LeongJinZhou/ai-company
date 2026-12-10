@@ -252,6 +252,87 @@ test('guard D: a session that changed code cannot finish before it ran something
   assert.deepEqual([answered.block, answered.state.code], [undefined, []]);
 });
 
+test('guard E: code cannot change before the engineering skill was read', () => {
+  const skill = 'C:/Users/me/.claude/skills/engineering/SKILL.md';
+  const laptop = (files = []) => world(files, [], { findSkill: (name) => (name === 'engineering' ? skill : '') });
+  const code = '/proj/src/server.ts';
+
+  const first = beforeTool(call('Edit', { file_path: code }), {}, laptop());
+  assert.match(first.deny, /is code\. Before the first change to code, read .* in full/);
+  assert.ok(first.deny.includes(skill), 'the refusal does not name the file to read');
+  assert.equal(first.state, undefined, 'a refused change is not counted as a change');
+
+  // Reading the file, with either slash and in any letter case, opens the gate for the rest of the session.
+  const read = beforeTool(call('Read', { file_path: 'c:\\users\\me\\.claude\\skills\\engineering\\SKILL.md' }), {}, laptop()).state;
+  const second = beforeTool(call('Edit', { file_path: code }), read, laptop());
+  assert.equal(second.deny, undefined);
+  assert.deepEqual(second.state.code, [code]);
+  assert.equal(beforeTool(call('Write', { file_path: '/proj/src/other.ts' }), second.state, laptop()).deny, undefined);
+  // Loading it as a skill counts as reading it.
+  const viaSkill = beforeTool(call('Skill', { skill: 'engineering' }), {}, laptop()).state;
+  assert.equal(beforeTool(call('Write', { file_path: code }), viaSkill, laptop()).deny, undefined);
+  // What does not count: another skill, a file of the same name in another folder, a plugin's
+  // skill of that name, and a read of only a part of the file.
+  for (const attempt of [
+    call('Read', { file_path: 'C:/Users/me/.claude/skills/backend-standards/SKILL.md' }),
+    call('Read', { file_path: '/proj/notes/engineering/SKILL.md' }),
+    call('Skill', { skill: 'other-plugin:engineering' }),
+    call('Read', { file_path: skill, limit: 5 }),
+    call('Read', { file_path: skill, limit: 0 }),
+    call('Read', { file_path: skill, offset: 40 }),
+  ]) {
+    const after = beforeTool(attempt, {}, laptop()).state;
+    assert.ok(beforeTool(call('Write', { file_path: code }), after, laptop()).deny, JSON.stringify(attempt.tool_input));
+  }
+
+  // Notes, the skill itself and a scratch file are not code: never held back.
+  for (const file of ['/proj/docs/STATUS.md', '/proj/README.md', skill, 'C:\\Users\\me\\AppData\\Local\\Temp\\try.mjs']) {
+    assert.equal(beforeTool(call('Write', { file_path: file }), {}, laptop()).deny, undefined, file);
+  }
+  // A laptop without the skill has nothing to read: nothing is held back.
+  assert.equal(beforeTool(call('Edit', { file_path: code }), {}, world()).deny, undefined);
+
+  // A screen is code too: one refusal names everything unread, and each read takes its part away.
+  const screen = '/proj/src/pages/Home.tsx';
+  const both = beforeTool(call('Edit', { file_path: screen }), {}, laptop());
+  assert.ok(both.deny.includes(skill) && both.deny.includes(SKILL), 'one refusal names both skills');
+  const lookOnly = beforeTool(call('Edit', { file_path: screen }), { design: true }, laptop());
+  assert.ok(lookOnly.deny.includes(skill) && !lookOnly.deny.includes(SKILL));
+  const codeOnly = beforeTool(call('Edit', { file_path: screen }), read, laptop());
+  assert.ok(codeOnly.deny.includes(SKILL) && !codeOnly.deny.includes(skill));
+  // Reading the design skill after the engineering skill keeps the first mark.
+  const thenLook = beforeTool(call('Read', { file_path: SKILL }), read, laptop()).state;
+  assert.deepEqual([thenLook.engineering, thenLook.design], [true, true]);
+  // A screen that may change is counted both as changed code and as a changed screen.
+  const changed = beforeTool(call('Edit', { file_path: screen }), { ...read, design: true }, laptop());
+  assert.equal(changed.deny, undefined);
+  assert.deepEqual([changed.state.code, changed.state.screens], [[screen], [screen]]);
+});
+
+test('guard E, through the guard file: the lead and each sub-agent read the skill themselves', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'guard-home-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const skill = join(home, 'skills', 'engineering', 'SKILL.md');
+  mkdirSync(dirname(skill), { recursive: true });
+  writeFileSync(skill, '# Engineering\n');
+  const session = { session_id: 'eng-1', cwd: home, hook_event_name: 'PreToolUse' };
+  // Outside the temp folder: a file in a temp folder is a scratch file, not the product's code.
+  const edit = { ...session, tool_name: 'Edit', tool_input: { file_path: join(kit, 'no-such-project', 'src', 'server.ts') } };
+
+  const refused = JSON.parse(run(edit, home).out).hookSpecificOutput;
+  assert.equal(refused.permissionDecision, 'deny');
+  assert.ok(refused.permissionDecisionReason.includes(skill.replace(/\\/g, '/')), refused.permissionDecisionReason);
+  run({ ...session, tool_name: 'Read', tool_input: { file_path: skill } }, home);
+  assert.equal(run(edit, home).out, '');
+  // What the lead read does not count for a sub-agent. Its own read opens its own gate, and nobody else's.
+  const worker = { agent_id: 'agent-3', agent_type: 'backend-dev' };
+  assert.match(JSON.parse(run({ ...edit, ...worker }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+  run({ ...session, ...worker, tool_name: 'Read', tool_input: { file_path: skill } }, home);
+  assert.equal(run({ ...edit, ...worker }, home).out, '');
+  assert.match(JSON.parse(run({ ...edit, agent_id: 'agent-4', agent_type: 'backend-dev' }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+  assert.match(JSON.parse(run({ ...edit, session_id: 'eng-2' }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+});
+
 test('a sub-agent that hands back its report passes the finish gates first, once', () => {
   const handBack = call('SubagentHandback', { report: 'done' });
   const unrun = { code: ['/proj/src/a.ts'], ran: false };
