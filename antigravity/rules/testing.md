@@ -16,7 +16,7 @@ pass.
   main path, so a later change cannot quietly break it.
 - Lint and typecheck pass where the project has them.
 - During an order, run only the tests of the files the change touched. The
-  full suite runs once, on the founder's word "push live".
+  full suite runs once, in the push-live check before a merge.
 
 ## Before real users or real data
 All three levels, on a clean run, with CI on GitHub green:

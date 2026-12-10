@@ -39,8 +39,8 @@ LESSONS="$KIT/antigravity/skills/lessons"
 grep -q '`kit\.md` beside this file' "$LESSONS/SKILL.md" || printf '\nAlso read `kit.md` beside this file: the lessons that come with the kit.\n' >> "$LESSONS/SKILL.md"
 
 # The kit's settings (the lead model): added when missing, never changed when
-# you set your own value.
-node "$KIT/settings-merge.mjs" || echo "WARN: settings.json was not changed; see the message above." >&2
+# you set your own value. The same run switches the guards on in hooks.json.
+node "$KIT/settings-merge.mjs" || echo "WARN: settings.json and hooks.json were not changed; see the message above." >&2
 
 # Failures in the loop below are not fatal on their own ("already disabled" is
 # normal). check.mjs at the end decides pass/fail.
@@ -50,8 +50,10 @@ echo "== Plugins"
 rows "$KIT/plugins.txt" | while read -r repo name state; do
   [ "$name" = - ] && continue
   echo "-- $name ($state)"
-  # An install over an existing one replaces it: that is the update.
-  agy plugin install "https://github.com/$repo" </dev/null >/dev/null 2>&1
+  # An install over an existing one replaces it: that is the update. pstack's files are
+  # followed as instructions and the kit read one version of them (pstack-read.json): once
+  # installed it stays as it is until the kit is brought along.
+  [ "$name" = pstack ] && [ -d "$DEST/plugins/pstack" ] || agy plugin install "https://github.com/$repo" </dev/null >/dev/null 2>&1
   if [ "$state" = on ]; then
     agy plugin enable "$name" </dev/null >/dev/null 2>&1
   else

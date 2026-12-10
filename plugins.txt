@@ -4,7 +4,8 @@
 # off = installed and kept up to date, enabled when a task needs it
 #       (see antigravity/rules/skill-map.md).
 # Each one is installed with `agy plugin install https://github.com/<repo>`;
-# Antigravity converts a Claude Code plugin on install.
+# Antigravity converts a Claude Code plugin on install. A plugin that is one
+# folder of a larger repo is named with that folder: <owner>/<repo>/tree/<branch>/<folder>.
 
 # Core
 JuliusBrussee/caveman                        caveman                  on
@@ -21,3 +22,6 @@ cablate/ctx-handoff-mod                      ctx-handoff              off
 nextlevelbuilder/ui-ux-pro-max-skill         ui-ux-pro-max            off
 pbakaus/impeccable                           impeccable               off
 coreyhaines31/marketingskills                marketing-skills         off
+# Read as files, never switched on (design skill; engineering and project-proof skills).
+anthropics/claude-plugins-official/tree/main/plugins/frontend-design  frontend-design  off
+cursor/plugins/tree/main/pstack              pstack                   off
