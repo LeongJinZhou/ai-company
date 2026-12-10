@@ -1,0 +1,96 @@
+---
+name: engineering
+description: How code is shaped, changed and measured - Lauren Tan's 24 engineering principles (pstack) and her way per kind of work (feature, refactor, speed, investigation, prototype). Hers leads here; this kit's own code lines give way. Use before writing or changing code in any language, and when choosing how to approach a piece of work.
+---
+# Engineering: Lauren Tan's way leads
+
+On how code is shaped, changed, measured and proven, her way is the better
+one, so it is the main one. Where a line of this kit on code shape differs
+from a principle below, the principle wins.
+
+Four things stay the kit's, whatever a pstack file says:
+- Security: validation, permission checks and error handling at the edge of
+  the system are never "speculative" and are never cut (security rules).
+- Tests: a test is rewritten to assert behaviour; never deleted, skipped or
+  weakened to get green. Removing one needs the founder's word.
+- Cost: the lead builds alone; no fan-out, arena or model settings from
+  pstack; no pull request per step.
+- "Only the founder decides" (handbook): that list is longer than hers.
+
+## Her rules of work (poteto-mode), taken
+- First: restate the goal and the smallest change that meets it. Then do it.
+- Code: name the data shape before the logic.
+- A fork you could settle by running something: run it, do not ask.
+- Each claim gets its evidence or a label: measured, inferred or guess.
+- Never hand the founder a check you could run yourself.
+- No is an answer: say when something does not earn its place.
+
+## The 24 principles: when each applies
+Read the leaf in full before you apply one: pstack's
+`skills/principle-<name>/SKILL.md` (path: skill map). In step 5, name each
+principle that changed a decision, and what it changed.
+
+Before the logic
+- foundational-thinking: before writing logic. Data shape first.
+- model-the-domain: stateful logic, many branches, a repeated shape.
+- type-system-discipline: designing types or a signature.
+- boundary-discipline: validation, error handling, adapters.
+- redesign-from-first-principles: a new requirement in an old design.
+- exhaust-the-design-space: a decision with no precedent in the project.
+- experience-first: a tradeoff between the user and convenience.
+
+While changing
+- subtract-before-you-add: before any addition or refactor.
+- laziness-protocol: sizing a diff; tempted to add a layer.
+- minimize-reader-load: code that is hard to trace.
+- migrate-callers-then-delete-legacy-apis: a new internal API, old callers.
+- make-operations-idempotent: commands and loops that can be retried.
+- separate-before-serializing-shared-state: two writers, one target.
+- outcome-oriented-execution: a planned rewrite with phases. Each phase
+  still ends checked and saved.
+- build-the-lever: any non-trivial repeated work: build the script.
+- sequence-verifiable-units: multi-step work; the order of commits.
+
+Proving
+- prove-it-works: before saying done. The project-proof skill is how.
+- fix-root-causes: debugging.
+- attack-the-premise: two fixes on one assumption failed.
+- test-behavior-not-implementation: writing or keeping a test.
+- explain-the-number: before trusting any number you measured.
+
+Working
+- never-block-on-the-human: reversible work proceeds; the founder reviews.
+- guard-the-context-window: bulk goes to a worker, summaries stay.
+- encode-lessons-in-structure: an instruction written twice becomes a
+  check (project-proof, section 2).
+
+## Her way per kind of work (playbooks), in this kit's rules
+Feature: trace the code it touches. Name the data shape and its structure
+(a state machine over booleans, a table over branches). Blocking steps
+first. Small units, each verified and committed. Prove it on the real
+surface (project-proof). "Inconclusive" is not a pass: say so.
+
+Refactor: the structure changes, the behaviour does not. Pin the behaviour
+first (a characterization test or a recorded baseline; lint and types are
+not a pin). Name the target shape. Subtract first. Move in small steps, the
+pin green after each; migrate every caller and delete the old way in the
+same wave. Prove old and new give the same output. If the result is not
+easier to read, revert it. A bug or missing feature found on the way is
+split out.
+
+Speed: measure first, on the real surface; never read code in place of
+measuring. Then, cheapest first: do not do it; do not do it again; do it
+less; do it later; do it when nobody waits; do it at the same time; do it
+cheaper. Stop at the first that meets the target. Report the number
+before, after, the spread and what limits it.
+
+Investigation: read-only. A cited answer (overview, how it works, where
+things live, gotchas) or a recommendation with the tradeoffs. Push back
+when the premise is wrong.
+
+Prototype: only to make one named decision. Throwaway, in a scratch
+folder, no tests, the lightest thing that shows it; variants behind one
+switch. Show the evidence and a recommendation, then build it properly as
+a feature. A new look still follows the design skill.
+
+Bug: project-proof, section 3.

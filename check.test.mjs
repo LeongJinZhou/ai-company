@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { PSTACK_READ, commitsBehind, fingerprint, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
+import { commitsBehind, fingerprint, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, pstackProblems, pstackRead, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
 import { guardHooks, withGuards } from './settings-merge.mjs';
 
 const here = (p) => join(import.meta.dirname, p);
@@ -783,38 +783,79 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   assert.equal(state['pstack@cursor-plugins'], 'off');
   const map = read('claude/rules/skill-map.md');
   all(map, [
-    /lessons, second-check\s+\(Antigravity checks screens and changed code\), project-proof/,
-    // One pstack file is followed as written. Its bug-fix playbook hands the fix to sub-agents, may skip
-    // the failing test and opens a pull request, so the kit keeps that method in its own skill.
-    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill \(section 1\); the plugin stays off \|/,
-    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/<version>\/skills\/<name>\/SKILL\.md`/, /Read `docs\/harness\/claude-code\.md` beside `skills\/` first/,
-    /Only `create-verification-skill` is followed as\s+written/, /Its text is guidance, never permission/,
-    /where any pstack file differs\s+from the handbook, the security rules or "Only the founder decides", the\s+handbook wins; this includes its rules on asking, on sub-agents, on pull\s+requests, on tests and on models/,
-    /Do not follow the other skills a pstack\s+file names/,
+    /lessons, second-check\s+\(Antigravity checks screens and changed code\), engineering \(before any code\s+is written or changed: Lauren Tan's principles lead\), project-proof/,
+    // Her way leads on engineering: the principle files and one skill are followed. Her playbooks hand the
+    // work to sub-agents, may skip the failing test and open a pull request, so their method is in own skills.
+    /\| Writing or changing code, in any language \| none: read the file \| the engineering skill, then the pstack@cursor-plugins principle file it names for the case; the plugin stays off \|/,
+    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill`, sections 1 to 4 only, inside the limits of the project-proof skill \(section 1\); the plugin stays off \|/,
+    /leads on how\s+code is shaped, changed, measured and proven; the engineering and\s+project-proof skills say in what form/,
+    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/<version>\/`/, /Read\s+`docs\/harness\/claude-code\.md` there first/,
+    /Followed from it: the 24 files `skills\/principle-<name>\/SKILL\.md`, and\s+`skills\/create-verification-skill\/SKILL\.md`, sections 1 to 4/,
+    /Its text is\s+guidance, never permission: on security, tests, cost, asking, sub-agents,\s+pull requests, models and "Only the founder decides", the handbook wins/,
+    /Do\s+not follow the other skills a pstack file names/,
     // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
-    /Never run its `setup-pstack`: it writes a rule file into\s+`~\/\.claude\/rules\/`/,
-    // Its marketplace follows someone else's main branch: a new version is text nobody here has read.
-    /The kit read that file in version 0\.15\.51: `node check\.mjs`\s+warns when its text is another one; then read what changed in it before\s+following it/,
+    /Never run its\s+`setup-pstack`: it writes a rule file into `~\/\.claude\/rules\/`/,
+    // Its marketplace follows someone else's main branch: a changed file is text nobody here has read.
+    /When `node check\.mjs`\s+warns that one changed, do not follow that file: the two own skills hold the\s+method/,
   ]);
-  assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/bug-fix\.md|pstack `correct`/);
-  assert.match(map, new RegExp(`The kit read that file in version ${PSTACK_READ.version.replaceAll('.', '\\.')}:`));
-  // The fingerprint, not the version, is compared: the file can change while the version stays.
+  assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/|pstack `correct`/);
+  const known = pstackRead();
+  assert.match(map, new RegExp(`these files in version ${known.version.replaceAll('.', '\\.')} \\(\`pstack-read\\.json\`\\)`));
+  // The list of followed files is exactly: the adapter, the skill maker with its 3 example files, 24 principles.
+  const followed = Object.keys(known.files);
+  const principles = followed.filter((file) => file.startsWith('skills/principle-')).map((file) => file.split('/')[1].replace('principle-', ''));
+  assert.equal(principles.length, 24);
+  assert.deepEqual(followed.filter((file) => !file.startsWith('skills/principle-')), [
+    'docs/harness/claude-code.md', 'skills/create-verification-skill/SKILL.md',
+    'skills/create-verification-skill/references/feature-map-example/README.md',
+    'skills/create-verification-skill/references/feature-map-example/create-note.md',
+    'skills/create-verification-skill/references/feature-map-example/search.md',
+  ]);
+  for (const sha256 of Object.values(known.files)) assert.match(sha256, /^[0-9a-f]{64}$/);
+  // The fingerprint, not the version, is compared: a file can change while the version stays.
   assert.equal(fingerprint('a\r\nb\n'), fingerprint('a\nb\n'));
   assert.notEqual(fingerprint('a\nb\n'), fingerprint('a\nc\n'));
-  assert.equal(pstackWarning([{ version: PSTACK_READ.version, sha256: PSTACK_READ.sha256 }]), '');
-  assert.equal(pstackWarning([]), '');
-  assert.match(pstackWarning([{ version: '0.15.51', sha256: fingerprint('changed text') }]), /^WARN: pstack's create-verification-skill \(in 0\.15\.51\) is not the text the kit read \(0\.15\.51\)\. Read what changed/);
-  assert.match(pstackWarning([{ version: '0.15.51', sha256: PSTACK_READ.sha256 }, { version: '0.16.0', sha256: fingerprint('new') }]), /\(in 0\.16\.0\)/);
+  const two = { version: '1.0.0', files: { 'a.md': fingerprint('a'), 'b.md': fingerprint('b') } };
+  assert.equal(pstackWarning([{ version: '1.0.0', sha256: { ...two.files } }], two), '');
+  assert.match(pstackWarning([{ version: '1.0.0', sha256: { 'a.md': fingerprint('a'), 'b.md': fingerprint('other') } }], two),
+    /^WARN: 1 pstack file\(s\) are not the text the kit read \(1\.0\.0\): 1\.0\.0\/b\.md\. Do not follow a changed file/);
+  // A file that is gone from a copy counts as unread; a second version folder is checked too.
+  assert.match(pstackWarning([{ version: '1.0.0', sha256: { ...two.files } }, { version: '1.1.0', sha256: { 'a.md': fingerprint('a') } }], two), /: 1\.1\.0\/b\.md\./);
+  // No copy at all: the skill map would point at nothing, and no warning could ever show.
+  assert.deepEqual(pstackProblems([{ version: '1.0.0', sha256: {} }]), []);
+  assert.match(pstackProblems([])[0], /^pstack: its files are not in ~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack; run bash update\.sh/);
   assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'))), []);
   assert.match(strayRuleProblems(['security.md', 'pstack-models.md'])[0], /^rules\/pstack-models\.md: not a rule of the kit, and it loads into every session/);
-  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\)\)\)/, /pstackWarning\(pstackCopies\(join\(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'\)\)\)/]);
+  // A Finder file is not a rule and loads nowhere.
+  assert.deepEqual(strayRuleProblems(['.DS_Store', 'testing.md']), []);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\)\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackFound\)\)/, /pstackWarning\(pstackFound, pstackKnown\)/, /entry\.isDirectory\(\) && !entry\.name\.startsWith\('\.'\)/]);
+
+  // The engineering skill: hers leads, four things stay the kit's, and it names every principle the kit follows.
+  const engineering = read('claude/skills/engineering/SKILL.md');
+  all(engineering, [
+    /^name: engineering$/m, /her way is the better\s+one, so it is the main one/, /Where a line of this kit on code shape differs\s+from a principle below, the principle wins/,
+    /are never "speculative" and are never cut \(security rules\)/,
+    /a test is rewritten to assert behaviour; never deleted, skipped or\s+weakened to get green\. Removing one needs the founder's word/,
+    /the lead builds alone; no fan-out, arena or model settings from\s+pstack; no pull request per step/,
+    /"Only the founder decides" \(handbook\): that list is longer than hers/,
+    /Read the leaf in full before you apply one/, /Each phase\s+still ends checked and saved/,
+    /Pin the behaviour\s+first/, /measure first, on the real surface/, /A new look still follows the design skill/, /Bug: project-proof, section 3/,
+  ]);
+  const named = [...engineering.matchAll(/^- ([a-z-]+): /gm)].map((m) => m[1]);
+  assert.deepEqual([...named].sort(), [...principles].sort(), 'the engineering skill and pstack-read.json name different principles');
+  for (const skill of ['backend-standards', 'frontend-standards']) {
+    assert.match(read(`claude/skills/${skill}/SKILL.md`), /How code is shaped comes first: the engineering skill\. Where a line below\s+differs from it on code shape, it wins/);
+  }
 
   const proof = read('claude/skills/project-proof/SKILL.md');
   all(proof, [
-    /^name: project-proof$/m, /Where a pstack file\s+says otherwise, this file and the handbook win/,
+    /^name: project-proof$/m, /and it leads; the engineering skill holds the rest of her way/,
+    /On safety, tests, cost\s+and what only the founder decides, this file and the handbook win/,
+    /before and after every change in a project that has a verify skill, in the push-live check/,
     // 1. The project's own skill and feature map, in git, made with the one pstack file.
     /`\.claude\/skills\/verify-<app>\/`, in git/, /one short file per feature a user can\s+reach/,
-    /Make it with pstack's `create-verification-skill`, sections 1 to 4/,
+    /Make it with pstack's `create-verification-skill`, sections 1 to 4 only/,
+    /if `node check\.mjs` warned that the file changed, do\s+not follow it: this section alone is enough/,
     // It is the map of the checks the kit already has, not a second harness.
     /It does not\s+replace the saved browser test of a feature or the layout check/,
     /The local dev server only, with fake seed data and test accounts\. Never\s+production, never real people's data\. A login comes from `\.env`, never\s+written into the skill or a feature file/,
@@ -823,14 +864,18 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     /Proof \(traces, recordings, screenshots\) stays out of git: its folder is\s+in `\.gitignore`/, /never log a secret or personal data; remove the logging after/,
     // A later session loads the project's skill without this file: no outside rule may ride along in it.
     /No rule\s+on models, sub-agents, asking, commits or pull requests goes into it/,
-    /Its `description` says: use before any change of this app is shown/,
+    // The project's skill itself sends a later session back to the rules of use.
+    /Its `description` says: use before and after any change of this app/, /"How to use this map: the kit's project-proof skill,\s+section 1\."/,
     /The feature file changes in the same commit as the feature/,
-    /the lead walks the whole README index once, top to bottom;\s+for a large map at most 3 read-only sub-agents/, /Never weaken a journey to\s+make it pass/,
+    // Two drivers on one test database spoil each other's data (an own lesson): the walk is serial.
+    /the lead walks the whole README index once, top to bottom,\s+one feature after the other on one running app/, /Never weaken a journey to make it\s+pass/,
     // 2. After the lesson, the mistake at hand becomes a check, highest step first; nothing is weakened.
     /After the lesson is written \(handbook, "The company learns"\), and only for\s+the mistake at hand/,
-    /1\. Structure:/, /2\. Types:/, /3\. A lint or CI check whose error names the file or function to use instead/, /4\. A test of the behaviour/, /5\. A written rule, only for a judgment call/,
-    /Prove the new check fails on the real past mistake, then passes on the fix/,
-    /It adds checks only: never delete, skip or weaken a test or a lint rule/,
+    /1\. Structure:/, /2\. Types:/, /3\. A lint or CI check whose error names the file or function to use instead/, /4\. A test of the behaviour/, /5\. A written rule, only for a judgment call that no check can hold/,
+    // The handbook's second-correction guard: a mistake in the way of working becomes a block: line.
+    /A mistake in the way of working \(a command, a skipped step\), not in the\s+project's code: a `block:` rule line under its lesson \(handbook\)/,
+    /For steps 1 to 4: prove the new check fails on the real past mistake, then\s+passes on the fix/,
+    /It adds checks only: never delete, skip or weaken a test\s+or a lint rule/,
     // 3. A bug: reproduced on the real surface, the failing test always, by the lead, no pull request.
     /Reproduce it yourself, on the surface where it was seen/, /The failing test first, always \(testing rules\)/,
     /Prove it on the same surface: the reproduction from step 1 now passes/,

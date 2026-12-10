@@ -138,29 +138,40 @@ export function problems(wanted, installed) {
 export const screenSkillProblems = (find) =>
   SCREEN_SKILLS.filter((name) => !find(name)).map((name) => `${name} skill: its SKILL.md is not in ~/.claude/plugins/cache; run bash update.sh`);
 
-// One pstack file is followed as instructions, and its marketplace follows the main branch of
-// someone else's repo. The kit read that file once; any other text of it is text nobody here has
-// read yet. Its fingerprint is compared, not the version: the file can change under the same version.
-export const PSTACK_FILE = join('skills', 'create-verification-skill', 'SKILL.md');
-export const PSTACK_READ = { version: '0.15.51', sha256: 'b63d3cfb6d41725bd187d1df6085ba54a88391d5c25ca51fca8f2625a2de2288' };
+// Some pstack files are followed as instructions, and its marketplace follows the main branch of
+// someone else's repo. pstack-read.json lists each file the kit follows with the fingerprint of the
+// text the kit read. Fingerprints are compared, not the version: a file can change under the same
+// version number.
+export const pstackRead = () => JSON.parse(readFileSync(join(kit, 'pstack-read.json'), 'utf8'));
 // Line ends differ per laptop (git on Windows), the text does not.
 export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
-export const pstackWarning = (copies, read = PSTACK_READ) => {
-  const unread = copies.filter((copy) => copy.sha256 !== read.sha256).map((copy) => copy.version);
+// copies: one per version folder in the plugin cache, { version, sha256: { file: fingerprint } }.
+// No copy at all means the skill map points at nothing: a problem. A copy with a file that is
+// missing or has another text is unread text: a warning, and that file is not followed.
+export const pstackProblems = (copies) =>
+  copies.length ? [] : ['pstack: its files are not in ~/.claude/plugins/cache/cursor-plugins/pstack; run bash update.sh'];
+export const pstackWarning = (copies, read) => {
+  const unread = copies.flatMap((copy) =>
+    Object.entries(read.files).filter(([file, sha256]) => copy.sha256[file] !== sha256).map(([file]) => `${copy.version}/${file}`));
   return unread.length
-    ? `WARN: pstack's create-verification-skill (in ${unread.join(', ')}) is not the text the kit read (${read.version}). Read what changed in it before following it, and say so in the report.`
+    ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ', ...' : ''}. Do not follow a changed file: the engineering and project-proof skills hold the method. Say so in the report.`
     : '';
 };
-const pstackCopies = (dir) =>
-  (existsSync(dir) ? readdirSync(dir) : [])
-    .filter((version) => existsSync(join(dir, version, PSTACK_FILE)))
-    .map((version) => ({ version, sha256: fingerprint(readFileSync(join(dir, version, PSTACK_FILE), 'utf8')) }));
+const pstackCopies = (dir, read) =>
+  (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : [])
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+    .map(({ name }) => ({
+      version: name,
+      sha256: Object.fromEntries(Object.keys(read.files)
+        .filter((file) => existsSync(join(dir, name, file)))
+        .map((file) => [file, fingerprint(readFileSync(join(dir, name, file), 'utf8'))])),
+    }));
 
 // Every file in the rules folder loads into every session, and the folder is a link into this
 // repo: a file an outside tool wrote there (pstack's setup does) would steer every session.
 export const RULE_FILES = ['security.md', 'skill-map.md', 'testing.md'];
 export const strayRuleProblems = (files) =>
-  files.filter((file) => !RULE_FILES.includes(file)).map((file) => `rules/${file}: not a rule of the kit, and it loads into every session; look at it, then remove it`);
+  files.filter((file) => file.endsWith('.md') && !RULE_FILES.includes(file)).map((file) => `rules/${file}: not a rule of the kit, and it loads into every session; look at it, then remove it`);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = rows('plugins.txt');
@@ -191,6 +202,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(dest, 'skills', 'design', 'SKILL.md'))) bad.push('design skill: skills/design/SKILL.md is missing; run bash update.sh');
   bad.push(...screenSkillProblems((name) => findSkill(dest, name)));
   if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'))));
+  const pstackKnown = pstackRead();
+  const pstackFound = pstackCopies(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
+  bad.push(...pstackProblems(pstackFound));
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }
@@ -205,7 +219,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
-  const pstackNote = pstackWarning(pstackCopies(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack')));
+  const pstackNote = pstackWarning(pstackFound, pstackKnown);
   if (pstackNote) console.log(pstackNote);
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {
     console.log('WARN: semgrep is installed but cannot scan on this laptop. Security checks run without it; say so in every report.');
