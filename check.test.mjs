@@ -801,6 +801,8 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/|pstack `correct`/);
   const known = pstackRead();
   assert.match(map, new RegExp(`these files in version ${known.version.replaceAll('.', '\\.')} \\(\`pstack-read\\.json\`\\)`));
+  // The folder the skill map names is the version the fingerprints belong to.
+  assert.ok(map.includes(`cursor-plugins/pstack/${known.version}/\`, that folder only`));
   // The list of followed files is exactly: the adapter, the skill maker with its 3 example files, 24 principles.
   const followed = Object.keys(known.files);
   const principles = followed.filter((file) => file.startsWith('skills/principle-')).map((file) => file.split('/')[1].replace('principle-', ''));
@@ -816,23 +818,22 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   assert.equal(fingerprint('a\r\nb\n'), fingerprint('a\nb\n'));
   assert.notEqual(fingerprint('a\nb\n'), fingerprint('a\nc\n'));
   const two = { version: '1.0.0', files: { 'a.md': fingerprint('a'), 'b.md': fingerprint('b') } };
-  assert.equal(pstackWarning([{ version: '1.0.0', sha256: { ...two.files } }], two), '');
-  assert.match(pstackWarning([{ version: '1.0.0', sha256: { 'a.md': fingerprint('a'), 'b.md': fingerprint('other') } }], two),
-    /^WARN: 1 pstack file\(s\) are not the text the kit read \(1\.0\.0\): 1\.0\.0\/b\.md\. Do not follow a changed file/);
-  // A file that is gone from a copy counts as unread; a second version folder is checked too.
-  assert.match(pstackWarning([{ version: '1.0.0', sha256: { ...two.files } }, { version: '1.1.0', sha256: { 'a.md': fingerprint('a') } }], two), /: 1\.1\.0\/b\.md\./);
-  // No copy at all: the skill map would point at nothing, and no warning could ever show.
-  assert.deepEqual(pstackProblems([{ version: '1.0.0', sha256: { 'skills/create-verification-skill/SKILL.md': fingerprint('x') } }]), []);
-  assert.match(pstackProblems([])[0], /^pstack: its files are not in ~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack; run bash update\.sh/);
-  // A version folder that holds none of the files is no copy either.
-  assert.equal(pstackProblems([{ version: '1.0.0', sha256: {} }]).length, 1);
+  assert.equal(pstackWarning({ ...two.files }, two), '');
+  assert.match(pstackWarning({ 'a.md': fingerprint('a'), 'b.md': fingerprint('other') }, two),
+    /^WARN: 1 pstack file\(s\) are not the text the kit read \(1\.0\.0\): b\.md\. Do not follow a changed file/);
+  // A file that is gone counts as unread.
+  assert.match(pstackWarning({ 'a.md': fingerprint('a') }, two), /: b\.md\./);
+  // The skill map names one folder, the version the kit read. An update can leave only a newer one:
+  // then the map points at nothing, and that must not pass as OK.
+  assert.deepEqual(pstackProblems({ 'skills/create-verification-skill/SKILL.md': fingerprint('x') }, two), []);
+  assert.match(pstackProblems({}, two)[0], /^pstack: version 1\.0\.0, the one the kit read and the skill map names, is not in ~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\. Run bash update\.sh; if only a newer version is there, read its files/);
   assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'), { recursive: true })), []);
   assert.match(strayRuleProblems(['security.md', 'pstack-models.md'])[0], /^rules\/pstack-models\.md: not a rule of the kit, and it loads into every session/);
   // A rule file in a subfolder loads too.
   assert.equal(strayRuleProblems(['security.md', join('extra', 'other.md')]).length, 1);
   // A Finder file is not a rule and loads nowhere.
   assert.deepEqual(strayRuleProblems(['.DS_Store', 'testing.md']), []);
-  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackFound\)\)/, /pstackWarning\(pstackFound, pstackKnown\)/, /entry\.isDirectory\(\) && !entry\.name\.startsWith\('\.'\)/]);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackHere, pstackKnown\)\)/, /pstackWarning\(pstackHere, pstackKnown\)/, /existsSync\(join\(dir, read\.version, file\)\)/]);
 
   // The engineering skill: hers leads, four things stay the kit's, and it names every principle the kit follows.
   const engineering = read('claude/skills/engineering/SKILL.md');

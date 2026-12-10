@@ -100,8 +100,9 @@ things live, gotchas) or a recommendation with the tradeoffs. Push back
 when the premise is wrong.
 
 Throwaway trial (her "prototype"): only to make one named decision. In a
-scratch folder, never in the product's source, never shipped; no tests, the
-lightest thing that shows it; variants behind one switch. Show the evidence
+scratch folder, never in the product's source, never shipped; fake data, no
+real login or key; no tests, the lightest thing that shows it; variants
+behind one switch. Show the evidence
 and a recommendation, then build it properly as a feature. This is not the
 product: a product the kit calls a prototype keeps the testing and security
 rules in full. A new look still follows the design skill.

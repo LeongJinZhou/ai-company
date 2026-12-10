@@ -145,30 +145,24 @@ export const screenSkillProblems = (find) =>
 export const pstackRead = () => JSON.parse(readFileSync(join(kit, 'pstack-read.json'), 'utf8'));
 // Line ends differ per laptop (git on Windows), the text does not.
 export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
-// copies: one per version folder in the plugin cache, { version, sha256: { file: fingerprint } }.
-// No copy that holds the skill maker means the skill map points at nothing: a problem. A copy
-// with a file that is missing or has another text is unread text: a warning, and that file is
-// not followed.
-export const pstackProblems = (copies) =>
-  copies.some((copy) => copy.sha256['skills/create-verification-skill/SKILL.md'])
+// found: { file: fingerprint } for the one folder the skill map names, pstack/<version the kit read>.
+// An update can leave only a newer folder: then the skill map points at nothing, which is a
+// problem. A file that is missing or has another text is unread text: a warning, and that file
+// is not followed.
+export const pstackProblems = (found, read) =>
+  found['skills/create-verification-skill/SKILL.md']
     ? []
-    : ['pstack: its files are not in ~/.claude/plugins/cache/cursor-plugins/pstack; run bash update.sh'];
-export const pstackWarning = (copies, read) => {
-  const unread = copies.flatMap((copy) =>
-    Object.entries(read.files).filter(([file, sha256]) => copy.sha256[file] !== sha256).map(([file]) => `${copy.version}/${file}`));
+    : [`pstack: version ${read.version}, the one the kit read and the skill map names, is not in ~/.claude/plugins/cache/cursor-plugins/pstack. Run bash update.sh; if only a newer version is there, read its files against the kit's rules, then update pstack-read.json and the skill map.`];
+export const pstackWarning = (found, read) => {
+  const unread = Object.entries(read.files).filter(([file, sha256]) => found[file] !== sha256).map(([file]) => file);
   return unread.length
     ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ', ...' : ''}. Do not follow a changed file: the engineering and project-proof skills hold the method. Say so in the report.`
     : '';
 };
-const pstackCopies = (dir, read) =>
-  (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : [])
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-    .map(({ name }) => ({
-      version: name,
-      sha256: Object.fromEntries(Object.keys(read.files)
-        .filter((file) => existsSync(join(dir, name, file)))
-        .map((file) => [file, fingerprint(readFileSync(join(dir, name, file), 'utf8'))])),
-    }));
+const pstackFound = (dir, read) =>
+  Object.fromEntries(Object.keys(read.files)
+    .filter((file) => existsSync(join(dir, read.version, file)))
+    .map((file) => [file, fingerprint(readFileSync(join(dir, read.version, file), 'utf8'))]));
 
 // Every file in the rules folder loads into every session, and the folder is a link into this
 // repo: a file an outside tool wrote there (pstack's setup does) would steer every session.
@@ -207,8 +201,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Rule files in a subfolder load too.
   if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'), { recursive: true })));
   const pstackKnown = pstackRead();
-  const pstackFound = pstackCopies(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
-  bad.push(...pstackProblems(pstackFound));
+  const pstackHere = pstackFound(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
+  bad.push(...pstackProblems(pstackHere, pstackKnown));
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }
@@ -223,7 +217,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
-  const pstackNote = pstackWarning(pstackFound, pstackKnown);
+  const pstackNote = pstackWarning(pstackHere, pstackKnown);
   if (pstackNote) console.log(pstackNote);
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {
     console.log('WARN: semgrep is installed but cannot scan on this laptop. Security checks run without it; say so in every report.');
