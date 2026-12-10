@@ -3,7 +3,8 @@ name: backend-standards
 description: Backend architecture, logic, testing and performance standards. Use when designing, building or testing server code.
 ---
 How code is shaped comes first: the engineering skill. Where a line below
-differs from it on code shape, it wins.
+differs from it on code shape, it wins. Except every line on validation,
+permissions, error handling, database rules and transactions: those stay.
 
 Structure
 - Route -> validation -> service (business rules) -> data access.

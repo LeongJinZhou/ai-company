@@ -146,10 +146,13 @@ export const pstackRead = () => JSON.parse(readFileSync(join(kit, 'pstack-read.j
 // Line ends differ per laptop (git on Windows), the text does not.
 export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
 // copies: one per version folder in the plugin cache, { version, sha256: { file: fingerprint } }.
-// No copy at all means the skill map points at nothing: a problem. A copy with a file that is
-// missing or has another text is unread text: a warning, and that file is not followed.
+// No copy that holds the skill maker means the skill map points at nothing: a problem. A copy
+// with a file that is missing or has another text is unread text: a warning, and that file is
+// not followed.
 export const pstackProblems = (copies) =>
-  copies.length ? [] : ['pstack: its files are not in ~/.claude/plugins/cache/cursor-plugins/pstack; run bash update.sh'];
+  copies.some((copy) => copy.sha256['skills/create-verification-skill/SKILL.md'])
+    ? []
+    : ['pstack: its files are not in ~/.claude/plugins/cache/cursor-plugins/pstack; run bash update.sh'];
 export const pstackWarning = (copies, read) => {
   const unread = copies.flatMap((copy) =>
     Object.entries(read.files).filter(([file, sha256]) => copy.sha256[file] !== sha256).map(([file]) => `${copy.version}/${file}`));
@@ -201,7 +204,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // The screen guard sends a session to this file; without it the guard would wait for a read of nothing.
   if (!existsSync(join(dest, 'skills', 'design', 'SKILL.md'))) bad.push('design skill: skills/design/SKILL.md is missing; run bash update.sh');
   bad.push(...screenSkillProblems((name) => findSkill(dest, name)));
-  if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'))));
+  // Rule files in a subfolder load too.
+  if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'), { recursive: true })));
   const pstackKnown = pstackRead();
   const pstackFound = pstackCopies(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
   bad.push(...pstackProblems(pstackFound));

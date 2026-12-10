@@ -1,21 +1,32 @@
 ---
 name: engineering
-description: How code is shaped, changed and measured - Lauren Tan's 24 engineering principles (pstack) and her way per kind of work (feature, refactor, speed, investigation, prototype). Hers leads here; this kit's own code lines give way. Use before writing or changing code in any language, and when choosing how to approach a piece of work.
+description: How code is shaped, changed and measured - Lauren Tan's 24 engineering principles (pstack) and her way per kind of work (feature, refactor, speed, investigation, throwaway trial). Hers leads here; the code-shape lines of the two standards skills give way. Use before writing or changing code in any language, and when choosing how to approach a piece of work.
 ---
 # Engineering: Lauren Tan's way leads
 
 On how code is shaped, changed, measured and proven, her way is the better
-one, so it is the main one. Where a line of this kit on code shape differs
-from a principle below, the principle wins.
+one, so it is the main one. Where a line of the frontend-standards or
+backend-standards skill differs on code shape from a principle below, the
+principle wins. The handbook stays above both: the project's own structure,
+and the smallest change that fully does the job (step 3).
+redesign-from-first-principles fits that: think the whole redesign, deliver
+the smallest step.
 
 Four things stay the kit's, whatever a pstack file says:
-- Security: validation, permission checks and error handling at the edge of
-  the system are never "speculative" and are never cut (security rules).
+- Security: every permission check, owner-scoped query, schema validation,
+  error handling, database constraint and transaction, wherever it sits, is
+  never "speculative" and is never cut (security rules). "Inside, trust the
+  types" (boundary-discipline) and "no speculative validators"
+  (subtract-before-you-add) mean no second parsing of the same data, never
+  one check less.
 - Tests: a test is rewritten to assert behaviour; never deleted, skipped or
-  weakened to get green. Removing one needs the founder's word.
+  weakened to get green. Removing one needs the founder's word, also where
+  migrate-callers-then-delete-legacy-apis or
+  test-behavior-not-implementation says "delete".
 - Cost: the lead builds alone; no fan-out, arena or model settings from
   pstack; no pull request per step.
-- "Only the founder decides" (handbook): that list is longer than hers.
+- "Only the founder decides" (handbook): that list is longer than the one
+  in never-block-on-the-human.
 
 ## Her rules of work (poteto-mode), taken
 - First: restate the goal and the smallest change that meets it. Then do it.
@@ -48,7 +59,7 @@ While changing
 - separate-before-serializing-shared-state: two writers, one target.
 - outcome-oriented-execution: a planned rewrite with phases. Each phase
   still ends checked and saved.
-- build-the-lever: any non-trivial repeated work: build the script.
+- build-the-lever: any non-trivial work: build the script that does it.
 - sequence-verifiable-units: multi-step work; the order of commits.
 
 Proving
@@ -88,9 +99,11 @@ Investigation: read-only. A cited answer (overview, how it works, where
 things live, gotchas) or a recommendation with the tradeoffs. Push back
 when the premise is wrong.
 
-Prototype: only to make one named decision. Throwaway, in a scratch
-folder, no tests, the lightest thing that shows it; variants behind one
-switch. Show the evidence and a recommendation, then build it properly as
-a feature. A new look still follows the design skill.
+Throwaway trial (her "prototype"): only to make one named decision. In a
+scratch folder, never in the product's source, never shipped; no tests, the
+lightest thing that shows it; variants behind one switch. Show the evidence
+and a recommendation, then build it properly as a feature. This is not the
+product: a product the kit calls a prototype keeps the testing and security
+rules in full. A new look still follows the design skill.
 
 Bug: project-proof, section 3.

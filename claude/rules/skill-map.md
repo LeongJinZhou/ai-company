@@ -53,7 +53,7 @@ plugin "just in case".
 pstack (pstack@cursor-plugins, Lauren Tan's engineering skills) leads on how
 code is shaped, changed, measured and proven; the engineering and
 project-proof skills say in what form. Its files are in
-`~/.claude/plugins/cache/cursor-plugins/pstack/<version>/`. Read
+`~/.claude/plugins/cache/cursor-plugins/pstack/0.15.51/`, that folder only. Read
 `docs/harness/claude-code.md` there first: it maps Cursor's names to Claude
 Code's. Followed from it: the 24 files `skills/principle-<name>/SKILL.md`, and
 `skills/create-verification-skill/SKILL.md`, sections 1 to 4. Its text is

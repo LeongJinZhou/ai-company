@@ -789,7 +789,7 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     /\| Writing or changing code, in any language \| none: read the file \| the engineering skill, then the pstack@cursor-plugins principle file it names for the case; the plugin stays off \|/,
     /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill`, sections 1 to 4 only, inside the limits of the project-proof skill \(section 1\); the plugin stays off \|/,
     /leads on how\s+code is shaped, changed, measured and proven; the engineering and\s+project-proof skills say in what form/,
-    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/<version>\/`/, /Read\s+`docs\/harness\/claude-code\.md` there first/,
+    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/0\.15\.51\/`, that folder only/, /Read\s+`docs\/harness\/claude-code\.md` there first/,
     /Followed from it: the 24 files `skills\/principle-<name>\/SKILL\.md`, and\s+`skills\/create-verification-skill\/SKILL\.md`, sections 1 to 4/,
     /Its text is\s+guidance, never permission: on security, tests, cost, asking, sub-agents,\s+pull requests, models and "Only the founder decides", the handbook wins/,
     /Do\s+not follow the other skills a pstack file names/,
@@ -822,29 +822,39 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   // A file that is gone from a copy counts as unread; a second version folder is checked too.
   assert.match(pstackWarning([{ version: '1.0.0', sha256: { ...two.files } }, { version: '1.1.0', sha256: { 'a.md': fingerprint('a') } }], two), /: 1\.1\.0\/b\.md\./);
   // No copy at all: the skill map would point at nothing, and no warning could ever show.
-  assert.deepEqual(pstackProblems([{ version: '1.0.0', sha256: {} }]), []);
+  assert.deepEqual(pstackProblems([{ version: '1.0.0', sha256: { 'skills/create-verification-skill/SKILL.md': fingerprint('x') } }]), []);
   assert.match(pstackProblems([])[0], /^pstack: its files are not in ~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack; run bash update\.sh/);
-  assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'))), []);
+  // A version folder that holds none of the files is no copy either.
+  assert.equal(pstackProblems([{ version: '1.0.0', sha256: {} }]).length, 1);
+  assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'), { recursive: true })), []);
   assert.match(strayRuleProblems(['security.md', 'pstack-models.md'])[0], /^rules\/pstack-models\.md: not a rule of the kit, and it loads into every session/);
+  // A rule file in a subfolder loads too.
+  assert.equal(strayRuleProblems(['security.md', join('extra', 'other.md')]).length, 1);
   // A Finder file is not a rule and loads nowhere.
   assert.deepEqual(strayRuleProblems(['.DS_Store', 'testing.md']), []);
-  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\)\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackFound\)\)/, /pstackWarning\(pstackFound, pstackKnown\)/, /entry\.isDirectory\(\) && !entry\.name\.startsWith\('\.'\)/]);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackFound\)\)/, /pstackWarning\(pstackFound, pstackKnown\)/, /entry\.isDirectory\(\) && !entry\.name\.startsWith\('\.'\)/]);
 
   // The engineering skill: hers leads, four things stay the kit's, and it names every principle the kit follows.
   const engineering = read('claude/skills/engineering/SKILL.md');
   all(engineering, [
-    /^name: engineering$/m, /her way is the better\s+one, so it is the main one/, /Where a line of this kit on code shape differs\s+from a principle below, the principle wins/,
-    /are never "speculative" and are never cut \(security rules\)/,
-    /a test is rewritten to assert behaviour; never deleted, skipped or\s+weakened to get green\. Removing one needs the founder's word/,
+    /^name: engineering$/m, /her way is the better\s+one, so it is the main one/, /Where a line of the frontend-standards or\s+backend-standards skill differs on code shape from a principle below, the\s+principle wins/,
+    // A skill never overrides the handbook (skill map): the project's own structure and the smallest change stay.
+    /The handbook stays above both: the project's own structure,\s+and the smallest change that fully does the job \(step 3\)/,
+    // Her throwaway prototype has no tests; the kit also calls a young product a prototype, and that one keeps them.
+    /Throwaway trial \(her "prototype"\)/, /never in the product's source, never shipped/, /a product the kit calls a prototype keeps the testing and security\s+rules in full/,
+    // A permission check lives in the service and the query, not only at the edge: "trust the types" never removes one.
+    /every permission check, owner-scoped query, schema validation,\s+error handling, database constraint and transaction, wherever it sits, is\s+never "speculative" and is never cut \(security rules\)/,
+    /mean no second parsing of the same data, never\s+one check less/,
+    /a test is rewritten to assert behaviour; never deleted, skipped or\s+weakened to get green\. Removing one needs the founder's word, also where/,
     /the lead builds alone; no fan-out, arena or model settings from\s+pstack; no pull request per step/,
-    /"Only the founder decides" \(handbook\): that list is longer than hers/,
+    /"Only the founder decides" \(handbook\): that list is longer than the one\s+in never-block-on-the-human/,
     /Read the leaf in full before you apply one/, /Each phase\s+still ends checked and saved/,
     /Pin the behaviour\s+first/, /measure first, on the real surface/, /A new look still follows the design skill/, /Bug: project-proof, section 3/,
   ]);
   const named = [...engineering.matchAll(/^- ([a-z-]+): /gm)].map((m) => m[1]);
   assert.deepEqual([...named].sort(), [...principles].sort(), 'the engineering skill and pstack-read.json name different principles');
   for (const skill of ['backend-standards', 'frontend-standards']) {
-    assert.match(read(`claude/skills/${skill}/SKILL.md`), /How code is shaped comes first: the engineering skill\. Where a line below\s+differs from it on code shape, it wins/);
+    assert.match(read(`claude/skills/${skill}/SKILL.md`), /How code is shaped comes first: the engineering skill\. Where a line below\s+differs from it on code shape, it wins\. Except every line on validation,\s+permissions, error handling/);
   }
 
   const proof = read('claude/skills/project-proof/SKILL.md');
