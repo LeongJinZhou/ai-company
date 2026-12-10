@@ -11,7 +11,7 @@ const same = (a, b) => slashes(a).toLowerCase() === slashes(b).toLowerCase();
 // same name in another folder, a plugin's skill of that name and a read of a part do not count.
 export function readsEngineering(tool, args, world) {
   if (tool === 'Skill') return args.skill === ENGINEERING;
-  if (tool !== 'Read' || Number(args.offset) > 1 || args.limit) return false;
+  if (tool !== 'Read' || Number(args.offset) > 1 || args.limit != null) return false;
   const skill = world.findSkill(ENGINEERING);
   return Boolean(skill) && same(args.file_path, skill);
 }

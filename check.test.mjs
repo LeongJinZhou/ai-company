@@ -803,7 +803,7 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
     /Never run its `setup-pstack`: it writes a rule file into `~\/\.claude\/rules\/`/,
     // Its marketplace follows someone else's main branch: a changed file is text nobody here has read.
-    /When `node check\.mjs` warns that one changed, do not follow that file until it was read against the kit's rules; until then only what the two own skills say counts/,
+    /When `node check\.mjs` warns that one changed, do not follow that file until it was read against the kit's rules; until then the handbook's rules on code and the testing rules stand in for it/,
   ]);
   const known = pstackRead();
   assert.match(map, new RegExp(`these files in version ${known.version.replaceAll('.', '\\.')} \\(\`pstack-read\\.json\` lists every followed file\\)`));
@@ -829,7 +829,13 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
   assert.deepEqual([...skills].sort(), [...fingerprinted].sort(), 'the engineering skill and pstack-read.json name different skills');
   // Nothing else has a fingerprint: every entry is her notes, her main file, her one agent file, a named
   // playbook, one of 24 principles, a named skill, or one of the 5 files a named skill points to.
-  assert.equal(new Set(principles).size, 24);
+  assert.deepEqual([...principles].sort(), [
+    'attack-the-premise', 'boundary-discipline', 'build-the-lever', 'encode-lessons-in-structure', 'exhaust-the-design-space', 'experience-first',
+    'explain-the-number', 'fix-root-causes', 'foundational-thinking', 'guard-the-context-window', 'laziness-protocol', 'make-operations-idempotent',
+    'migrate-callers-then-delete-legacy-apis', 'minimize-reader-load', 'model-the-domain', 'never-block-on-the-human', 'outcome-oriented-execution',
+    'prove-it-works', 'redesign-from-first-principles', 'separate-before-serializing-shared-state', 'sequence-verifiable-units', 'subtract-before-you-add',
+    'test-behavior-not-implementation', 'type-system-discipline',
+  ]);
   const references = [
     'skills/create-verification-skill/references/feature-map-example/README.md',
     'skills/create-verification-skill/references/feature-map-example/create-note.md',
@@ -851,7 +857,7 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
   // merge, delete worktrees, download tools or change the company on their own.
   const never = listAfter('needs what is not here:', 'A Cursor-only step');
   for (const name of ['setup-pstack', 'worker.md', 'poteto-agent', 'bugbot-triage', 'autopilot-full', 'shipping', 'babysit', 'autonomous-run', 'worktree-cleanup', 'make-bot-ui', 'no-prose']) assert.ok(never.includes(name), `${name} is not on the never list`);
-  assert.ok(!followed.some((file) => file.includes('/scripts/')), 'a bundled script has a fingerprint, so it reads as followed');
+  assert.ok(!followed.some((file) => /(^|\/)scripts\//.test(file)), 'a bundled script has a fingerprint, so it reads as followed');
   for (const name of never) {
     const base = name.replace(/\.md$/, '');
     assert.ok(!followed.some((file) => file.split(/[/.]/).includes(base)), `${name} is never followed, yet it has a fingerprint`);
@@ -865,7 +871,7 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
   assert.match(pstackWarning({ 'a.md': fingerprint('a'), 'b.md': fingerprint('other') }, two),
     /^WARN: 1 pstack file\(s\) are not the text the kit read \(1\.0\.0\): b\.md\. Do not follow a changed file/);
   // Every changed file is named. A file that is gone is a problem, not a warning.
-  assert.match(pstackWarning({ 'a.md': fingerprint('x'), 'b.md': fingerprint('y') }, two), /^WARN: 2 pstack file\(s\) .*: a\.md, b\.md\. Do not follow a changed file until it was read against the kit's rules; until then only what the kit's own two skills say counts/);
+  assert.match(pstackWarning({ 'a.md': fingerprint('x'), 'b.md': fingerprint('y') }, two), /^WARN: 2 pstack file\(s\) .*: a\.md, b\.md\. Do not follow a changed file until it was read against the kit's rules; until then the handbook's rules on code and the testing rules stand in for it/);
   assert.equal(pstackWarning({ 'a.md': fingerprint('a') }, two), '');
   // The skill map names one folder, the version the kit read. Every followed file must be in it.
   assert.deepEqual(pstackProblems({ ...two.files }, two), []);
@@ -895,7 +901,9 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /Her playbook as written, her sub-agents and review panels included/, /Not sure: start small/, /Never treat a small order as a big project/,
     // A skill never overrides the handbook: its step 3 stays above her files, and its step 4 stays the lead's own.
     /The handbook stays above her files: the project's own structure and the smallest change that fully does the job \(step 3\)/,
-    /Her sub-agents, her panels and her pull request are part of building \(handbook, step 3\)\. Step 4 stays the lead's own check and starts nothing more/,
+    /Her sub-agents and her panels are part of building \(handbook, step 3\)\. Step 4 stays the lead's own check and starts nothing more/,
+    // A playbook that ends with a pull request would push before the lead's own check and the second check.
+    /Her "Opening a PR" step comes after step 4, never before it: nothing is pushed unchecked/,
     /Read `<pstack>\/docs\/harness\/claude-code\.md` once per session/, /Read `<pstack>\/skills\/poteto-mode\/SKILL\.md` and follow it, except its "Autonomy" section and its line on `worker\.md`/, /Read a principle's file in full before you apply it/,
     // Her sub-agents, mapped to what this laptop has. Her worker file forbids any check above a worker.
     /at most 3 at a time \(handbook\)/, /no code leaves to another vendor/, /Only the second-check skill sends anything to Antigravity/,
@@ -924,7 +932,7 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /three failed tries at one problem, then stop and tell the founder \(handbook\), whatever "keep going" a file says/,
     /no file of hers writes into `~\/\.claude`, `~\/\.cursor`, a rule, a skill, a hook or a setting/, /No download, install or bundled script runs on her file's word/,
     /Two writes are hers to make, both inside the project: its own `\.claude\/skills\/verify-<app>\/` and the rules table in its own CLAUDE\.md/,
-    /Only listed files are followed\. A step that sends to a file on the never list, or to a file this skill does not list, is skipped with one line saying so/,
+    /Only listed files are followed: those this skill names, and a file in a named skill's own `references\/` folder that `pstack-read\.json` lists\. A step that sends to any other file is skipped with one line saying so/,
     /Her bundled scripts \(every `scripts\/` folder\) are never run/,
     /One that records a security rule, a licence or a decision of the founder stays/,
     /The look: the design skill, the project's docs\/DESIGN\.md and the brand the founder gave decide how a screen looks\. Her files decide its code/,

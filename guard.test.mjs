@@ -278,6 +278,7 @@ test('guard E: code cannot change before the engineering skill was read', () => 
     call('Read', { file_path: '/proj/notes/engineering/SKILL.md' }),
     call('Skill', { skill: 'other-plugin:engineering' }),
     call('Read', { file_path: skill, limit: 5 }),
+    call('Read', { file_path: skill, limit: 0 }),
     call('Read', { file_path: skill, offset: 40 }),
   ]) {
     const after = beforeTool(attempt, {}, laptop()).state;
