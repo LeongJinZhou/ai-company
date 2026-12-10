@@ -73,8 +73,8 @@ more; the push-live check stays what it is.
   no code leaves to another vendor. Only the second-check skill sends
   anything to Antigravity.
 - The first line of every brief, whatever the sub-agent's job: "Read
-  ~/.claude/skills/engineering/SKILL.md, section 4, before anything else:
-  it holds what you never do." Then the goal, the playbook file and the
+  ~/.claude/skills/engineering/SKILL.md in full before anything else; its
+  section 4 holds what you never do." Then the goal, the playbook file and the
   principle files to read, the task, and "report to the lead; no push, no
   pull request, no merge, no message to anyone". Her `worker.md` is not
   given: it forbids any check above the worker and lets it push and merge.

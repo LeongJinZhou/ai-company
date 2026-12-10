@@ -208,8 +208,8 @@ words first; a lesson and its rule line do not.
 If you were started as a sub-agent, you are not the lead: do the job in your
 own agent file yourself, never delegate it, and report to the lead in 10
 lines or less. The lead gives each worker a short brief with file paths, not
-its history, and passes a model per job: opus to review, sonnet to build from
-a plan, haiku to read bulk output. A reviewer gets the diff command and the
+its history, and a model: opus to review, sonnet to build from a plan outside
+a playbook, haiku for bulk output. A reviewer gets the diff command and the
 tool results; it does not run the tests again and does not comment on style.
 
 ## Style

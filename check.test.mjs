@@ -496,7 +496,9 @@ test('code stays in order, the lead sizes the order, and a larger one follows he
   ]);
   assert.doesNotMatch(md, /founder-proxy|\bTiny\b|\bRisky\b|\btiers?\b|ecc:/i);
   assert.ok(!existsSync(here('claude/agents/founder-proxy.md')), 'founder-proxy is back');
-  all(section(md, 'Staff'), [/you are not the lead/, /never delegate it/, /10\s+lines or less/, /a short brief with file paths/]);
+  all(section(md, 'Staff'), [/you are not the lead/, /never delegate it/, /10\s+lines or less/, /a short brief with file paths/,
+    // The kit's own model per job holds outside her playbooks; inside one, her notes name the model.
+    /a model: opus to review, sonnet to build from a plan outside\s+a playbook, haiku for bulk output/]);
 });
 
 test('the builder never has the last word on its own work', () => {
@@ -899,7 +901,8 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /at most 3 at a time \(handbook\)/, /no code leaves to another vendor/, /Only the second-check skill sends anything to Antigravity/,
     /A seat her table gives to `fable` runs on `opus`, unless the founder named fable for this task/,
     // A sub-agent has its own context, and one that only reads or runs never meets the code guard: the brief sends it to the harness.
-    /The first line of every brief, whatever the sub-agent's job: "Read ~\/\.claude\/skills\/engineering\/SKILL\.md, section 4, before anything else: it holds what you never do\."/,
+    // In full: the guard does not count a read of one section, so a sub-agent that jumped there would be refused later.
+    /The first line of every brief, whatever the sub-agent's job: "Read ~\/\.claude\/skills\/engineering\/SKILL\.md in full before anything else; its section 4 holds what you never do\."/,
     /"report to the lead; no push, no pull request, no merge, no message to anyone"/, /Her `worker\.md` is not given: it forbids any check above the worker and lets it push and merge/,
     /The lead owns every sub-agent's work: read its diff, run its proof/,
     // The harness. A permission check lives in the service and the query, not only at the edge.
