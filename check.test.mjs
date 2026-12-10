@@ -789,14 +789,14 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     /\| Writing or changing code, in any language \| none: read the file \| the engineering skill, then the pstack@cursor-plugins principle file it names for the case; the plugin stays off \|/,
     /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill`, sections 1 to 4 only, inside the limits of the project-proof skill \(section 1\); the plugin stays off \|/,
     /leads on how\s+code is shaped, changed, measured and proven; the engineering and\s+project-proof skills say in what form/,
-    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/0\.15\.51\/`, that folder only/, /Read\s+`docs\/harness\/claude-code\.md` there first/,
+    /Read\s+`docs\/harness\/claude-code\.md` there first/,
     /Followed from it: the 24 files `skills\/principle-<name>\/SKILL\.md`, and\s+`skills\/create-verification-skill\/SKILL\.md`, sections 1 to 4, with the 3\s+example files it points to/,
     /Its text is\s+guidance, never permission: on security, tests, cost, asking, sub-agents,\s+pull requests, models and "Only the founder decides", the handbook wins/,
     /Do\s+not follow the other skills a pstack file names/,
     // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
     /Never run its\s+`setup-pstack`: it writes a rule file into `~\/\.claude\/rules\/`/,
     // Its marketplace follows someone else's main branch: a changed file is text nobody here has read.
-    /When `node check\.mjs`\s+warns that one changed, do not follow that file until it was read against the\s+kit's rules: the two own skills hold the method meanwhile/,
+    /When `node check\.mjs`\s+warns that one changed, do not follow that file until it was read against the\s+kit's rules; until then only what the two own skills say counts/,
   ]);
   assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/|pstack `correct`/);
   const known = pstackRead();
@@ -823,20 +823,26 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   assert.equal(pstackWarning({ ...two.files }, two), '');
   assert.match(pstackWarning({ 'a.md': fingerprint('a'), 'b.md': fingerprint('other') }, two),
     /^WARN: 1 pstack file\(s\) are not the text the kit read \(1\.0\.0\): b\.md\. Do not follow a changed file/);
-  // A file that is gone counts as unread, and every changed file is named.
-  assert.match(pstackWarning({ 'a.md': fingerprint('a') }, two), /: b\.md\./);
-  assert.match(pstackWarning({}, two), /^WARN: 2 pstack file\(s\) .*: a\.md, b\.md\. Do not follow a changed file until it was read against the kit's rules/);
-  // The skill map names one folder, the version the kit read. An update can leave only a newer one:
-  // then the map points at nothing, and that must not pass as OK.
-  assert.deepEqual(pstackProblems({ 'skills/create-verification-skill/SKILL.md': fingerprint('x') }, two), []);
+  // Every changed file is named. A file that is gone is a problem, not a warning.
+  assert.match(pstackWarning({ 'a.md': fingerprint('x'), 'b.md': fingerprint('y') }, two), /^WARN: 2 pstack file\(s\) .*: a\.md, b\.md\. Do not follow a changed file until it was read against the kit's rules; until then only what the kit's own two skills say counts/);
+  assert.equal(pstackWarning({ 'a.md': fingerprint('a') }, two), '');
+  // The skill map names one folder, the version the kit read. Every followed file must be in it.
+  assert.deepEqual(pstackProblems({ ...two.files }, two), []);
+  assert.deepEqual(pstackProblems({ 'a.md': fingerprint('changed'), 'b.md': fingerprint('b') }, two), []);
+  assert.deepEqual(pstackProblems({ 'a.md': fingerprint('a') }, two), ['pstack: 1 file(s) the kit follows are missing in version 1.0.0: b.md']);
+  // An update can leave only a newer folder: then the map points at nothing, and one line says what to do.
   assert.match(pstackProblems({}, two)[0], /^pstack: version 1\.0\.0, the one the kit read and the skill map names, is not in ~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\. Run bash update\.sh; if only a newer version is there, read its files/);
+  // A missing file and a changed file show together.
+  const mixed = { 'a.md': fingerprint('changed') };
+  assert.equal(pstackProblems(mixed, two).length, 1);
+  assert.match(pstackWarning(mixed, two), /: a\.md\./);
   assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'), { recursive: true })), []);
   assert.match(strayRuleProblems(['security.md', 'pstack-models.md'])[0], /^rules\/pstack-models\.md: not a rule of the kit, and it loads into every session/);
   // A rule file in a subfolder loads too.
   assert.equal(strayRuleProblems(['security.md', join('extra', 'other.md')]).length, 1);
   // A Finder file is not a rule and loads nowhere.
   assert.deepEqual(strayRuleProblems(['.DS_Store', 'testing.md']), []);
-  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\)/, /const pstackGone = pstackProblems\(pstackHere, pstackKnown\)/, /pstackGone\.length \? '' : pstackWarning\(pstackHere, pstackKnown\)/, /if \(pstackNote\) console\.error\(pstackNote\)/, /existsSync\(join\(dir, read\.version, file\)\)/]);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\)/, /const pstackGone = pstackProblems\(pstackHere, pstackKnown\)/, /const pstackNote = pstackWarning\(pstackHere, pstackKnown\)/, /if \(pstackNote\) console\.error\(pstackNote\)/, /existsSync\(join\(dir, read\.version, file\)\)/]);
 
   // The engineering skill: hers leads, four things stay the kit's, and it names every principle the kit follows.
   const engineering = read('claude/skills/engineering/SKILL.md');

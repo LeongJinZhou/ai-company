@@ -7,7 +7,9 @@ description: How code is shaped, changed and measured - Lauren Tan's 24 engineer
 On how code is shaped, changed, measured and proven, her way is the better
 one, so it is the main one. Where a line of the frontend-standards or
 backend-standards skill differs on code shape from a principle below, the
-principle wins. The handbook stays above both: the project's own structure,
+principle wins, except the lines those two skills name as staying
+(validation, permissions, error handling, database rules, transactions,
+accessibility). The handbook stays above both: the project's own structure,
 and the smallest change that fully does the job (step 3).
 redesign-from-first-principles fits that: think the whole redesign, deliver
 the smallest step.
@@ -64,7 +66,8 @@ While changing
 - separate-before-serializing-shared-state: two writers, one target.
 - outcome-oriented-execution: a planned rewrite with phases. Each phase
   still ends checked and saved.
-- build-the-lever: any non-trivial work: build the script that does it.
+- build-the-lever: non-trivial work (more than a couple of obvious edits):
+  the smallest script that does or proves it, never a framework.
 - sequence-verifiable-units: multi-step work; the order of commits.
 
 Proving

@@ -146,17 +146,20 @@ export const pstackRead = () => JSON.parse(readFileSync(join(kit, 'pstack-read.j
 // Line ends differ per laptop (git on Windows), the text does not.
 export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
 // found: { file: fingerprint } for the one folder the skill map names, pstack/<version the kit read>.
-// An update can leave only a newer folder: then the skill map points at nothing, which is a
-// problem. A file that is missing or has another text is unread text: a warning, and that file
-// is not followed.
-export const pstackProblems = (found, read) =>
-  found['skills/create-verification-skill/SKILL.md']
-    ? []
-    : [`pstack: version ${read.version}, the one the kit read and the skill map names, is not in ~/.claude/plugins/cache/cursor-plugins/pstack. Run bash update.sh; if only a newer version is there, read its files against the kit's rules, then update pstack-read.json and the skill map.`];
+// A followed file that is missing means the skill map points at nothing: a problem. An update
+// can leave only a newer folder: then every file is missing, and one line says so. A file that
+// is there with another text is unread text: a warning, and that file is not followed.
+export const pstackProblems = (found, read) => {
+  const missing = Object.keys(read.files).filter((file) => !found[file]);
+  if (!missing.length) return [];
+  return missing.length === Object.keys(read.files).length
+    ? [`pstack: version ${read.version}, the one the kit read and the skill map names, is not in ~/.claude/plugins/cache/cursor-plugins/pstack. Run bash update.sh; if only a newer version is there, read its files against the kit's rules, then update pstack-read.json and the skill map.`]
+    : [`pstack: ${missing.length} file(s) the kit follows are missing in version ${read.version}: ${missing.join(', ')}`];
+};
 export const pstackWarning = (found, read) => {
-  const unread = Object.entries(read.files).filter(([file, sha256]) => found[file] !== sha256).map(([file]) => file);
+  const unread = Object.entries(read.files).filter(([file, sha256]) => found[file] && found[file] !== sha256).map(([file]) => file);
   return unread.length
-    ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.join(', ')}. Do not follow a changed file until it was read against the kit's rules: the engineering and project-proof skills hold the method meanwhile. Say so in the report.`
+    ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.join(', ')}. Do not follow a changed file until it was read against the kit's rules; until then only what the kit's own two skills say counts. Say so in the report.`
     : '';
 };
 const pstackFound = (dir, read) =>
@@ -204,8 +207,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pstackHere = pstackFound(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
   const pstackGone = pstackProblems(pstackHere, pstackKnown);
   bad.push(...pstackGone);
-  // The warning shows whether the rest of the check passes or fails; a folder that is gone is one problem, not 29 warnings.
-  const pstackNote = pstackGone.length ? '' : pstackWarning(pstackHere, pstackKnown);
+  // The warning shows whether the rest of the check passes or fails.
+  const pstackNote = pstackWarning(pstackHere, pstackKnown);
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }

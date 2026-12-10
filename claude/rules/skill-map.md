@@ -64,7 +64,7 @@ not follow the other skills a pstack file names. Never run its
 `setup-pstack`: it writes a rule file into `~/.claude/rules/`. The kit read
 these files in version 0.15.51 (`pstack-read.json`). When `node check.mjs`
 warns that one changed, do not follow that file until it was read against the
-kit's rules: the two own skills hold the method meanwhile.
+kit's rules; until then only what the two own skills say counts.
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
 (feature-dev, pr-review-toolkit, security-guidance, hookify, ...).
