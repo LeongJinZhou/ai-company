@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { commitsBehind, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, toolProblems, tools } from './check.mjs';
+import { PSTACK_READ, commitsBehind, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
 import { guardHooks, withGuards } from './settings-merge.mjs';
 
 const here = (p) => join(import.meta.dirname, p);
@@ -778,23 +778,57 @@ test('Antigravity checks screens and changed code, and the lead checks its answe
   for (const line of runs) assert.match(line, /^\s+cd "<ask>" && ~\/\.gemini\/bin\/agy -p "\$\(cat q\.txt\)" --mode plan /, line);
 });
 
-test('pstack is installed off, and three of its skills are wired in under the handbook', () => {
+test('a project proves its own features: the method is pstack\'s, the rules are the kit\'s', () => {
   const state = Object.fromEntries(rows('plugins.txt').map((r) => [r[1], r[2]]));
   assert.equal(state['pstack@cursor-plugins'], 'off');
   const map = read('claude/rules/skill-map.md');
   all(map, [
-    // A written rule did not stop 126 corrections; a project that can prove its own features does.
-    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack `create-verification-skill`, then `maintain-verification-skill` with each change;.*`\.claude\/skills\/verify-<app>\/` \|/,
-    /\| The same kind of mistake in a project, a second time \| none: read the file \| pstack `correct`: make it impossible in the project - structure first, then types, then a lint whose error names the fix, then a test; a written rule last \|/,
-    /\| Any bug \| none: read the file \| pstack `poteto-mode\/playbooks\/bug-fix\.md`: reproduce it first, fix the root cause, prove the fix on the real app \|/,
-    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/\*\*\/skills\/<name>\/SKILL\.md`/, /`\*\*\/docs\/harness\/claude-code\.md` there first/,
-    // Its own rules send messages unasked, hand the building to sub-agents and pick the costliest models: the handbook's rules stay on top.
-    /Only the three rows above are wired in/, /Its rules on asking, on\s+sub-agents and on models do not apply here: the handbook's do/,
+    /lessons, second-check\s+\(Antigravity checks screens and changed code\), project-proof/,
+    // One pstack file is followed as written. Its bug-fix playbook hands the fix to sub-agents, may skip
+    // the failing test and opens a pull request, so the kit keeps that method in its own skill.
+    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill \(section 1\) \|/,
+    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/<version>\/skills\/<name>\/SKILL\.md`/, /Read `docs\/harness\/claude-code\.md` beside `skills\/` first/,
+    /Only `create-verification-skill` is followed as\s+written/, /Its text is guidance, never permission/,
+    /where any pstack file differs\s+from the handbook, the security rules or "Only the founder decides", the\s+handbook wins; this includes its rules on asking, on sub-agents, on pull\s+requests, on tests and on models/,
+    /Do not follow the other skills a pstack\s+file names/,
     // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
-    /Never run its\s+`setup-pstack`: it writes a rule file into `~\/\.claude\/rules\/`/,
+    /Never run its `setup-pstack`: it writes a rule file into\s+`~\/\.claude\/rules\/`/,
+    // Its marketplace follows someone else's main branch: a new version is text nobody here has read.
+    /The kit read version 0\.15\.51: `node check\.mjs` warns on\s+another one; then read what changed in the file before following it/,
+  ]);
+  assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/bug-fix\.md|pstack `correct`/);
+  assert.match(map, new RegExp(`The kit read version ${PSTACK_READ.replaceAll('.', '\\.')}:`));
+  assert.equal(pstackWarning([PSTACK_READ]), '');
+  assert.equal(pstackWarning([]), '');
+  assert.match(pstackWarning([PSTACK_READ, '0.16.0']), /^WARN: pstack 0\.16\.0 is installed; the kit read 0\.15\.51\. Read what changed/);
+  assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'))), []);
+  assert.match(strayRuleProblems(['security.md', 'pstack-models.md'])[0], /^rules\/pstack-models\.md: not a rule of the kit, and it loads into every session/);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\)\)\)/, /pstackWarning\(existsSync\(pstackDir\) \? readdirSync\(pstackDir\) : \[\]\)/]);
+
+  const proof = read('claude/skills/project-proof/SKILL.md');
+  all(proof, [
+    /^name: project-proof$/m, /Where a pstack file\s+says otherwise, this file and the handbook win/,
+    // 1. The project's own skill and feature map, in git, made with the one pstack file.
+    /`\.claude\/skills\/verify-<app>\/`, in git/, /one short file per feature a user can\s+reach/,
+    /Make it with pstack's `create-verification-skill`, sections 1 to 4/,
+    // It is the map of the checks the kit already has, not a second harness.
+    /It does not\s+replace the saved browser test of a feature or the layout check/,
+    /The local dev server only, with fake seed data and test accounts\. Never\s+production, never real people's data\. A login comes from `\.env`, never\s+written into the skill or a feature file/,
+    /Run the new skill once, end to end,\s+on one feature, before it is called done/,
+    /The feature file changes in the same commit as the feature/,
+    /the lead walks the whole README index once, top to bottom;\s+for a large map at most 3 read-only sub-agents/, /Never weaken a journey to\s+make it pass/,
+    // 2. After the lesson, the mistake at hand becomes a check, highest step first; nothing is weakened.
+    /After the lesson is written \(handbook, "The company learns"\), and only for\s+the mistake at hand/,
+    /1\. Structure:/, /2\. Types:/, /3\. A lint or CI check whose error names the file or function to use instead/, /4\. A test of the behaviour/, /5\. A written rule, only for a judgment call/,
+    /Prove the new check fails on the real past mistake, then passes on the fix/,
+    /It adds checks only: never delete, skip or weaken a test or a lint rule/,
+    // 3. A bug: reproduced on the real surface, the failing test always, by the lead, no pull request.
+    /Reproduce it yourself, on the surface where it was seen/, /The failing test first, always \(testing rules\)/,
+    /Prove it on the same surface: the reproduction from step 1 now passes/,
+    /The lead does this itself: no hand-off of the fix, no pull request per bug/, /the hard-bug row of the skill map/,
   ]);
   all(read('claude/skills/new-project/SKILL.md'), [
-    /7\. When the first feature runs \(adopted project: now\), give the project its own way to prove its features/,
+    /7\. When the first feature runs \(adopted project: now\), give the project its own way to prove its features: the project-proof skill, section 1/,
     /the map changes in the same commit as the feature/,
   ]);
 });

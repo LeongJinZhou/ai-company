@@ -137,6 +137,20 @@ export function problems(wanted, installed) {
 export const screenSkillProblems = (find) =>
   SCREEN_SKILLS.filter((name) => !find(name)).map((name) => `${name} skill: its SKILL.md is not in ~/.claude/plugins/cache; run bash update.sh`);
 
+// pstack's skill files are read as instructions, and its marketplace follows the main branch of
+// someone else's repo. The kit read one version; another one is text nobody here has read yet.
+export const PSTACK_READ = '0.15.51';
+export const pstackWarning = (installed, read = PSTACK_READ) => {
+  const other = installed.filter((version) => version !== read);
+  return other.length ? `WARN: pstack ${other.join(', ')} is installed; the kit read ${read}. Read what changed in a pstack file before following it, and say so in the report.` : '';
+};
+
+// Every file in the rules folder loads into every session, and the folder is a link into this
+// repo: a file an outside tool wrote there (pstack's setup does) would steer every session.
+export const RULE_FILES = ['security.md', 'skill-map.md', 'testing.md'];
+export const strayRuleProblems = (files) =>
+  files.filter((file) => !RULE_FILES.includes(file)).map((file) => `rules/${file}: not a rule of the kit, and it loads into every session; look at it, then remove it`);
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const wanted = rows('plugins.txt');
   const installed = JSON.parse(execSync('claude plugin list --json', { encoding: 'utf8' }));
@@ -165,6 +179,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // The screen guard sends a session to this file; without it the guard would wait for a read of nothing.
   if (!existsSync(join(dest, 'skills', 'design', 'SKILL.md'))) bad.push('design skill: skills/design/SKILL.md is missing; run bash update.sh');
   bad.push(...screenSkillProblems((name) => findSkill(dest, name)));
+  if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'))));
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }
@@ -179,6 +194,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
+  const pstackDir = join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack');
+  const pstackNote = pstackWarning(existsSync(pstackDir) ? readdirSync(pstackDir) : []);
+  if (pstackNote) console.log(pstackNote);
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {
     console.log('WARN: semgrep is installed but cannot scan on this laptop. Security checks run without it; say so in every report.');
   }

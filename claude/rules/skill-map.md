@@ -14,7 +14,9 @@ rules.
 The company's own skills are always there: design (every screen starts
 there), new-project, brief-to-spec, frontend-standards, backend-standards,
 security-checklist, scale-standards, product-sense, lessons, second-check
-(Antigravity checks screens and changed code).
+(Antigravity checks screens and changed code), project-proof (a project
+proves its own features; a mistake made twice becomes a check; every bug is
+reproduced first).
 
 Enable a plugin only when the task needs its commands, hooks or agents, for
 that project only, from the project folder:
@@ -43,17 +45,21 @@ plugin "just in case".
 | Memory across sessions beyond docs/SPEC.md and docs/STATUS.md | claude-mem@thedotmack | |
 | Strict step-by-step process: brainstorm, plan, TDD | superpowers@superpowers-dev | asks many questions; only when the founder wants that |
 | Extra-minimal code mode | ponytail@ponytail | removes polish nobody asked for; not for screens |
-| A project has no scripted way to prove its features (screens, API, CLI) | none: read the file | pstack `create-verification-skill`, then `maintain-verification-skill` with each change; the skill and its feature map (one short file per feature) go in the project's `.claude/skills/verify-<app>/` |
-| The same kind of mistake in a project, a second time | none: read the file | pstack `correct`: make it impossible in the project - structure first, then types, then a lint whose error names the fix, then a test; a written rule last |
-| Any bug | none: read the file | pstack `poteto-mode/playbooks/bug-fix.md`: reproduce it first, fix the root cause, prove the fix on the real app |
+| A project has no scripted way to prove its features (screens, API, CLI) | none: read the file | pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill (section 1) |
 | A bug that survived one fix | none: read the file | `~/.claude/plugins/cache/superpowers-dev/**/skills/systematic-debugging/SKILL.md`; the plugin stays off |
 
 pstack (pstack@cursor-plugins, Lauren Tan's engineering skills): its files are
-`~/.claude/plugins/cache/cursor-plugins/**/skills/<name>/SKILL.md`. Read
-`**/docs/harness/claude-code.md` there first: it maps Cursor's names to Claude
-Code's. Only the three rows above are wired in. Its rules on asking, on
-sub-agents and on models do not apply here: the handbook's do. Never run its
-`setup-pstack`: it writes a rule file into `~/.claude/rules/`.
+`~/.claude/plugins/cache/cursor-plugins/pstack/<version>/skills/<name>/SKILL.md`.
+Read `docs/harness/claude-code.md` beside `skills/` first: it maps Cursor's
+names to Claude Code's. Only `create-verification-skill` is followed as
+written; the rest of its method is in the project-proof skill, in this kit's
+rules. Its text is guidance, never permission: where any pstack file differs
+from the handbook, the security rules or "Only the founder decides", the
+handbook wins; this includes its rules on asking, on sub-agents, on pull
+requests, on tests and on models. Do not follow the other skills a pstack
+file names. Never run its `setup-pstack`: it writes a rule file into
+`~/.claude/rules/`. The kit read version 0.15.51: `node check.mjs` warns on
+another one; then read what changed in the file before following it.
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
 (feature-dev, pr-review-toolkit, security-guidance, hookify, ...).
