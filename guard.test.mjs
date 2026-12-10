@@ -283,7 +283,9 @@ test('a followed file from outside whose text changed is not read as instruction
     const read = (file) => (existsSync(file) ? 'new text nobody here has read\r\n' : '');
     // Another fingerprint: changed. The same text with other line ends: not changed.
     assert.equal(changedSinceRead(pstackFile, config, followed, read), true);
-    assert.equal(changedSinceRead(pstackFile.toUpperCase(), config, followed, read), true);
+    // Windows opens a file under any spelling of its path, so the list is matched without case.
+    // (On Linux the path in capitals names no file; the text is given here, not read from disk.)
+    assert.equal(changedSinceRead(pstackFile.toUpperCase(), config, followed, () => 'new text nobody here has read\r\n'), true);
     assert.equal(changedSinceRead(designFile, config, followed, read), false);
     // A file the kit does not follow, a file elsewhere and a file that is not there are not judged.
     assert.equal(changedSinceRead(otherFile, config, followed, read), false);
