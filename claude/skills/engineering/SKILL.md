@@ -116,9 +116,13 @@ The push-live check stays what it is.
   (project-proof). No download, install or bundled script runs on her
   file's word; a step that needs one is done by hand or skipped with one
   line saying so.
-- Only listed files are followed: those this skill names, and a file in a
-  named skill's own `references/` folder that `pstack-read.json` lists. A
-  step that sends to any other file is skipped with one line saying so.
+- Only listed files are followed: those this skill names, and five files
+  her skills point to, each in that skill's own `references/` folder:
+  `feature-map-example/README.md`, `feature-map-example/create-note.md` and
+  `feature-map-example/search.md` (create-verification-skill),
+  `decision-log-template.tsv` (show-me-your-work) and `patterns.md`
+  (typescript-best-practices). A step that sends to any other file is
+  skipped with one line saying so.
 - Comments: her no-comments skill removes comments. One that records a
   security rule, a licence or a decision of the founder stays.
 - The look: the design skill, the project's docs/DESIGN.md and the brand

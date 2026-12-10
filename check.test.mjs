@@ -932,7 +932,8 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /three failed tries at one problem, then stop and tell the founder \(handbook\), whatever "keep going" a file says/,
     /no file of hers writes into `~\/\.claude`, `~\/\.cursor`, a rule, a skill, a hook or a setting/, /No download, install or bundled script runs on her file's word/,
     /Two writes are hers to make, both inside the project: its own `\.claude\/skills\/verify-<app>\/` and the rules table in its own CLAUDE\.md/,
-    /Only listed files are followed: those this skill names, and a file in a named skill's own `references\/` folder that `pstack-read\.json` lists\. A step that sends to any other file is skipped with one line saying so/,
+    // A session in a project cannot open the kit's pstack-read.json: the skill names the five files itself.
+    /Only listed files are followed: those this skill names, and five files her skills point to, each in that skill's own `references\/` folder: `feature-map-example\/README\.md`, `feature-map-example\/create-note\.md` and `feature-map-example\/search\.md` \(create-verification-skill\), `decision-log-template\.tsv` \(show-me-your-work\) and `patterns\.md` \(typescript-best-practices\)\. A step that sends to any other file is skipped with one line saying so/,
     /Her bundled scripts \(every `scripts\/` folder\) are never run/,
     /One that records a security rule, a licence or a decision of the founder stays/,
     /The look: the design skill, the project's docs\/DESIGN\.md and the brand the founder gave decide how a screen looks\. Her files decide its code/,
