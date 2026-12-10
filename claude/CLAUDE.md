@@ -101,7 +101,8 @@ something the founder should know: unfinished work, a risk, a cheaper way.
 Hooks refuse what a rule did not stop: a file write
 through the shell; a code change before the engineering skill, a screen
 change before the design skill and docs/DESIGN.md were read; finishing
-before what changed was run and, for a screen, layout-checked and looked at. Do what a refusal says. Never switch
+before what changed was run and, for a screen, layout-checked and looked at.
+Do what a refusal says. Never switch
 a guard off, weaken it or work around it.
 
 ## Push live: the full check, once
