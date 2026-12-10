@@ -1,5 +1,6 @@
 // Verifies this machine matches plugins.txt, refs.txt, claude/ and the tools the installers add. Exit 1 on any mismatch.
 import { execFileSync, execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -137,13 +138,23 @@ export function problems(wanted, installed) {
 export const screenSkillProblems = (find) =>
   SCREEN_SKILLS.filter((name) => !find(name)).map((name) => `${name} skill: its SKILL.md is not in ~/.claude/plugins/cache; run bash update.sh`);
 
-// pstack's skill files are read as instructions, and its marketplace follows the main branch of
-// someone else's repo. The kit read one version; another one is text nobody here has read yet.
-export const PSTACK_READ = '0.15.51';
-export const pstackWarning = (installed, read = PSTACK_READ) => {
-  const other = installed.filter((version) => version !== read);
-  return other.length ? `WARN: pstack ${other.join(', ')} is installed; the kit read ${read}. Read what changed in a pstack file before following it, and say so in the report.` : '';
+// One pstack file is followed as instructions, and its marketplace follows the main branch of
+// someone else's repo. The kit read that file once; any other text of it is text nobody here has
+// read yet. Its fingerprint is compared, not the version: the file can change under the same version.
+export const PSTACK_FILE = join('skills', 'create-verification-skill', 'SKILL.md');
+export const PSTACK_READ = { version: '0.15.51', sha256: 'b63d3cfb6d41725bd187d1df6085ba54a88391d5c25ca51fca8f2625a2de2288' };
+// Line ends differ per laptop (git on Windows), the text does not.
+export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
+export const pstackWarning = (copies, read = PSTACK_READ) => {
+  const unread = copies.filter((copy) => copy.sha256 !== read.sha256).map((copy) => copy.version);
+  return unread.length
+    ? `WARN: pstack's create-verification-skill (in ${unread.join(', ')}) is not the text the kit read (${read.version}). Read what changed in it before following it, and say so in the report.`
+    : '';
 };
+const pstackCopies = (dir) =>
+  (existsSync(dir) ? readdirSync(dir) : [])
+    .filter((version) => existsSync(join(dir, version, PSTACK_FILE)))
+    .map((version) => ({ version, sha256: fingerprint(readFileSync(join(dir, version, PSTACK_FILE), 'utf8')) }));
 
 // Every file in the rules folder loads into every session, and the folder is a link into this
 // repo: a file an outside tool wrote there (pstack's setup does) would steer every session.
@@ -194,8 +205,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
-  const pstackDir = join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack');
-  const pstackNote = pstackWarning(existsSync(pstackDir) ? readdirSync(pstackDir) : []);
+  const pstackNote = pstackWarning(pstackCopies(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack')));
   if (pstackNote) console.log(pstackNote);
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {
     console.log('WARN: semgrep is installed but cannot scan on this laptop. Security checks run without it; say so in every report.');

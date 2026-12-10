@@ -58,8 +58,9 @@ from the handbook, the security rules or "Only the founder decides", the
 handbook wins; this includes its rules on asking, on sub-agents, on pull
 requests, on tests and on models. Do not follow the other skills a pstack
 file names. Never run its `setup-pstack`: it writes a rule file into
-`~/.claude/rules/`. The kit read version 0.15.51: `node check.mjs` warns on
-another one; then read what changed in the file before following it.
+`~/.claude/rules/`. The kit read that file in version 0.15.51: `node check.mjs`
+warns when its text is another one; then read what changed in it before
+following it.
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
 (feature-dev, pr-review-toolkit, security-guidance, hookify, ...).

@@ -28,6 +28,8 @@ file: skill map), inside these limits:
 - The local dev server only, with fake seed data and test accounts. Never
   production, never real people's data. A login comes from `.env`, never
   written into the skill or a feature file.
+- Proof (traces, recordings, screenshots) stays out of git: its folder is
+  in `.gitignore`. A trace can hold the login that was typed.
 - Start with the 3 to 5 main features. Run the new skill once, end to end,
   on one feature, before it is called done.
 - The new skill holds only how to start, drive and prove this app. No rule
@@ -71,7 +73,8 @@ it. A rule with nothing behind it is the next one to encode.
 ## 3. A bug is reproduced before it is fixed
 1. Reproduce it yourself, on the surface where it was seen (the screen, the
    command, the endpoint), with the project's verify skill. Not reproduced
-   means not understood: narrow the conditions or add logging until it shows.
+   means not understood: narrow the conditions or add logging until it shows
+   (never log a secret or personal data; remove the logging after).
 2. Find the cause by halving: list what could cause it, take the test that
    rules out the most, look at what the running code does. No guessing.
 3. The failing test first, always (testing rules). Then the smallest fix the

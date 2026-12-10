@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { PSTACK_READ, commitsBehind, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
+import { PSTACK_READ, commitsBehind, fingerprint, guardAnswers, guardProblems, lessonsProblems, linkProblems, problems, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
 import { guardHooks, withGuards } from './settings-merge.mjs';
 
 const here = (p) => join(import.meta.dirname, p);
@@ -794,16 +794,20 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
     /Never run its `setup-pstack`: it writes a rule file into\s+`~\/\.claude\/rules\/`/,
     // Its marketplace follows someone else's main branch: a new version is text nobody here has read.
-    /The kit read version 0\.15\.51: `node check\.mjs` warns on\s+another one; then read what changed in the file before following it/,
+    /The kit read that file in version 0\.15\.51: `node check\.mjs`\s+warns when its text is another one; then read what changed in it before\s+following it/,
   ]);
   assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/bug-fix\.md|pstack `correct`/);
-  assert.match(map, new RegExp(`The kit read version ${PSTACK_READ.replaceAll('.', '\\.')}:`));
-  assert.equal(pstackWarning([PSTACK_READ]), '');
+  assert.match(map, new RegExp(`The kit read that file in version ${PSTACK_READ.version.replaceAll('.', '\\.')}:`));
+  // The fingerprint, not the version, is compared: the file can change while the version stays.
+  assert.equal(fingerprint('a\r\nb\n'), fingerprint('a\nb\n'));
+  assert.notEqual(fingerprint('a\nb\n'), fingerprint('a\nc\n'));
+  assert.equal(pstackWarning([{ version: PSTACK_READ.version, sha256: PSTACK_READ.sha256 }]), '');
   assert.equal(pstackWarning([]), '');
-  assert.match(pstackWarning([PSTACK_READ, '0.16.0']), /^WARN: pstack 0\.16\.0 is installed; the kit read 0\.15\.51\. Read what changed/);
+  assert.match(pstackWarning([{ version: '0.15.51', sha256: fingerprint('changed text') }]), /^WARN: pstack's create-verification-skill \(in 0\.15\.51\) is not the text the kit read \(0\.15\.51\)\. Read what changed/);
+  assert.match(pstackWarning([{ version: '0.15.51', sha256: PSTACK_READ.sha256 }, { version: '0.16.0', sha256: fingerprint('new') }]), /\(in 0\.16\.0\)/);
   assert.deepEqual(strayRuleProblems(readdirSync(here('claude/rules'))), []);
   assert.match(strayRuleProblems(['security.md', 'pstack-models.md'])[0], /^rules\/pstack-models\.md: not a rule of the kit, and it loads into every session/);
-  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\)\)\)/, /pstackWarning\(existsSync\(pstackDir\) \? readdirSync\(pstackDir\) : \[\]\)/]);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\)\)\)/, /pstackWarning\(pstackCopies\(join\(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'\)\)\)/]);
 
   const proof = read('claude/skills/project-proof/SKILL.md');
   all(proof, [
@@ -815,6 +819,8 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     /It does not\s+replace the saved browser test of a feature or the layout check/,
     /The local dev server only, with fake seed data and test accounts\. Never\s+production, never real people's data\. A login comes from `\.env`, never\s+written into the skill or a feature file/,
     /Run the new skill once, end to end,\s+on one feature, before it is called done/,
+    // A browser trace can hold the test login that was typed.
+    /Proof \(traces, recordings, screenshots\) stays out of git: its folder is\s+in `\.gitignore`/, /never log a secret or personal data; remove the logging after/,
     // A later session loads the project's skill without this file: no outside rule may ride along in it.
     /No rule\s+on models, sub-agents, asking, commits or pull requests goes into it/,
     /Its `description` says: use before any change of this app is shown/,
