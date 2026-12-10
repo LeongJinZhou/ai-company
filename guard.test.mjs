@@ -253,26 +253,36 @@ test('guard D: a session that changed code cannot finish before it ran something
 });
 
 test('guard E: code cannot change before the engineering skill was read', () => {
-  const skill = '/home/me/.claude/skills/engineering/SKILL.md';
+  const skill = 'C:/Users/me/.claude/skills/engineering/SKILL.md';
   const laptop = (files = []) => world(files, [], { findSkill: (name) => (name === 'engineering' ? skill : '') });
   const code = '/proj/src/server.ts';
 
   const first = beforeTool(call('Edit', { file_path: code }), {}, laptop());
-  assert.match(first.deny, /is code\. Before the first change to code, read/);
+  assert.match(first.deny, /is code\. Before the first change to code, read .* in full/);
   assert.ok(first.deny.includes(skill), 'the refusal does not name the file to read');
   assert.equal(first.state, undefined, 'a refused change is not counted as a change');
 
-  // Reading the file, with either slash, opens the gate for the rest of the session.
-  const read = beforeTool(call('Read', { file_path: 'C:\\Users\\me\\.claude\\skills\\engineering\\SKILL.md' }), {}, laptop()).state;
+  // Reading the file, with either slash and in any letter case, opens the gate for the rest of the session.
+  const read = beforeTool(call('Read', { file_path: 'c:\\users\\me\\.claude\\skills\\engineering\\SKILL.md' }), {}, laptop()).state;
   const second = beforeTool(call('Edit', { file_path: code }), read, laptop());
   assert.equal(second.deny, undefined);
   assert.deepEqual(second.state.code, [code]);
   assert.equal(beforeTool(call('Write', { file_path: '/proj/src/other.ts' }), second.state, laptop()).deny, undefined);
-  // Loading it as a skill counts as reading it. Another skill does not.
+  // Loading it as a skill counts as reading it.
   const viaSkill = beforeTool(call('Skill', { skill: 'engineering' }), {}, laptop()).state;
   assert.equal(beforeTool(call('Write', { file_path: code }), viaSkill, laptop()).deny, undefined);
-  const other = beforeTool(call('Read', { file_path: '/home/me/.claude/skills/backend-standards/SKILL.md' }), {}, laptop()).state;
-  assert.ok(beforeTool(call('Write', { file_path: code }), other, laptop()).deny);
+  // What does not count: another skill, a file of the same name in another folder, a plugin's
+  // skill of that name, and a read of only a part of the file.
+  for (const attempt of [
+    call('Read', { file_path: 'C:/Users/me/.claude/skills/backend-standards/SKILL.md' }),
+    call('Read', { file_path: '/proj/notes/engineering/SKILL.md' }),
+    call('Skill', { skill: 'other-plugin:engineering' }),
+    call('Read', { file_path: skill, limit: 5 }),
+    call('Read', { file_path: skill, offset: 40 }),
+  ]) {
+    const after = beforeTool(attempt, {}, laptop()).state;
+    assert.ok(beforeTool(call('Write', { file_path: code }), after, laptop()).deny, JSON.stringify(attempt.tool_input));
+  }
 
   // Notes, the skill itself and a scratch file are not code: never held back.
   for (const file of ['/proj/docs/STATUS.md', '/proj/README.md', skill, 'C:\\Users\\me\\AppData\\Local\\Temp\\try.mjs']) {
@@ -289,6 +299,9 @@ test('guard E: code cannot change before the engineering skill was read', () => 
   assert.ok(lookOnly.deny.includes(skill) && !lookOnly.deny.includes(SKILL));
   const codeOnly = beforeTool(call('Edit', { file_path: screen }), read, laptop());
   assert.ok(codeOnly.deny.includes(SKILL) && !codeOnly.deny.includes(skill));
+  // Reading the design skill after the engineering skill keeps the first mark.
+  const thenLook = beforeTool(call('Read', { file_path: SKILL }), read, laptop()).state;
+  assert.deepEqual([thenLook.engineering, thenLook.design], [true, true]);
   assert.equal(beforeTool(call('Edit', { file_path: screen }), { ...read, design: true }, laptop()).deny, undefined);
 });
 

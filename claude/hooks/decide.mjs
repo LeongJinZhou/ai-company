@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeGateMessage, unreadBeforeCode } from './engineering.mjs';
+import { codeGateMessage, readsEngineering, unreadBeforeCode } from './engineering.mjs';
 import { lessonKey, loadRules, matching } from './lessons.mjs';
 import { codeChanged, codeWasRun, isCode, opensBrowser, runsLayoutCheck, runsSomething, unrunMessage } from './ran.mjs';
 import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, skillName, slashes, unreadBeforeScreen } from './screens.mjs';
@@ -71,12 +71,14 @@ export function beforeTool(input, state, world) {
   }
   if (tool === 'Read') {
     const file = args.file_path || '';
+    if (readsEngineering(tool, args, world)) return { state: { ...state, engineering: true } };
     if (isDesignSkill(file)) return { state: { ...state, design: true } };
     if (isDesignDoc(file)) return { state: { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } };
     if (isPicture(file)) return { state: { ...state, looked: true } };
     return { state: skillName(file) ? skillRead(state, skillName(file)) : state };
   }
   if (tool === 'Skill') {
+    if (readsEngineering(tool, args, world)) return { state: { ...state, engineering: true } };
     // A plugin's skill is called <plugin>:<skill>; either half may be the folder the guard asks for.
     const loaded = String(args.skill || '');
     return { state: loaded === 'design' ? { ...state, design: true } : skillRead(state, ...loaded.split(':')) };

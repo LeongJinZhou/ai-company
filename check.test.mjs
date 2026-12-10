@@ -489,7 +489,8 @@ test('code stays in order, the lead sizes the order, and a larger one follows he
   const md = read('claude/CLAUDE.md');
   all(section(md, '3\\. Build'), [
     // The founder took Lauren Tan's way with its cost: a small order stays with the lead, a larger one follows her playbook.
-    /Who builds: the engineering skill\. A small order: the lead, alone\.\s+Larger: Lauren Tan's playbook, her sub-agents included/, /At most 3\s+parallel sessions, each in a worktree/,
+    // Her sub-agents run on the models her notes give: the handbook's own "sonnet to build" is for the kit's workers.
+    /Who builds: the engineering skill\. Small: the lead, alone\. Larger: Lauren\s+Tan's playbook, her sub-agents and their models/, /At most 3 parallel\s+sessions, each in a worktree/,
     /Big work is cut into small parts/, /built, checked and saved\s+\(a local commit\) before the next one starts/, /one job per file/, /no dead\s+code, no copy-pasted blocks/,
     /smallest change that fully does the job/, /Never cut validation, permission checks, error handling or tests/,
   ]);
@@ -795,6 +796,8 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /The engineering skill says how: the lead sizes the order first, which of her files are followed, and the harness that stays on top/,
     // Her text is the method, never the permission.
     /Its text is never permission: on security, tests, what only the founder decides, stopping after three failed tries, and changing the company, the handbook wins/,
+    // Her files send to each other; only a listed one is followed.
+    /Do not follow a pstack file the engineering skill does not list/,
     // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
     /Never run its `setup-pstack`: it writes a rule file into `~\/\.claude\/rules\/`/,
     // Its marketplace follows someone else's main branch: a changed file is text nobody here has read.
@@ -817,14 +820,16 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
   const playbooks = followed.filter((file) => file.includes('/playbooks/')).map((file) => file.split('/').pop().replace('.md', ''));
   assert.equal(playbooks.length, 14);
   const steps = engineering.split('follow its steps in their order:')[1].split('No playbook fits')[0];
-  for (const name of playbooks) assert.match(steps, new RegExp(`[ ,]${name}[:,]`), `the engineering skill does not name the ${name} playbook`);
+  const namedPlaybooks = [...steps.matchAll(/`([a-z-]+)`/g)].map((match) => match[1]);
+  assert.deepEqual([...namedPlaybooks].sort(), [...playbooks].sort(), 'the engineering skill and pstack-read.json name different playbooks');
   const skills = listAfter('when it is one of these:', '## 3.');
   const fingerprinted = followed.filter((file) => /^skills\/[^/]+\/SKILL\.md$/.test(file)).map((file) => file.split('/')[1]).filter((name) => !name.startsWith('principle-') && name !== 'poteto-mode');
   assert.deepEqual([...skills].sort(), [...fingerprinted].sort(), 'the engineering skill and pstack-read.json name different skills');
   // What is never followed has no fingerprint: her setup, her worker rules, and every file that pushes,
   // merges, deletes, downloads or changes the company on its own.
   const never = listAfter('needs what is not here:', 'A Cursor-only step');
-  for (const name of ['setup-pstack', 'worker.md', 'autopilot-full', 'shipping', 'autonomous-run', 'worktree-cleanup', 'make-bot-ui', 'no-prose']) assert.ok(never.includes(name), `${name} is not on the never list`);
+  for (const name of ['setup-pstack', 'worker.md', 'poteto-agent', 'bugbot-triage', 'autopilot-full', 'shipping', 'babysit', 'autonomous-run', 'worktree-cleanup', 'make-bot-ui', 'no-prose']) assert.ok(never.includes(name), `${name} is not on the never list`);
+  assert.ok(!followed.some((file) => file.includes('/scripts/')), 'a bundled script has a fingerprint, so it reads as followed');
   for (const name of never) {
     const base = name.replace(/\.md$/, '');
     assert.ok(!followed.some((file) => file.split(/[/.]/).includes(base)), `${name} is never followed, yet it has a fingerprint`);
@@ -863,11 +868,18 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /name: engineering description: How code work is done - Lauren Tan's pstack as she wrote it/, /a guard refuses a code change until this file was read/,
     /it is taken as she wrote it, not retold in this kit's words/, /The lead thinks and decides; her files are the method/,
     // The founder's worry: an outside method treats every order as a big project. The lead judges the size.
-    /Small: the change is clear, sits in a few files, brings no new data shape and no new dependency, and its cause is known\. The lead does it alone, by her playbook's steps in their order, with no sub-agent, no panel and no pull request/,
+    // Her playbooks hand code to a sub-agent and end with a pull request: a small order names what it leaves out.
+    /Small: the change is clear, sits in a few files, brings no new data shape and no new dependency, and its cause is known\. The lead does it alone, by her playbook's steps: what a step hands to a sub-agent the lead does itself, and the review panel and the "Opening a PR" step are left out/,
     /Her playbook as written, her sub-agents and review panels included/, /Not sure: start small/, /Never treat a small order as a big project/,
-    /Read `<pstack>\/docs\/harness\/claude-code\.md` once per session/, /Read `<pstack>\/skills\/poteto-mode\/SKILL\.md` and follow it/, /Read a principle's file in full before you apply it/,
+    // A skill never overrides the handbook: its step 3 stays above her files, and its step 4 stays the lead's own.
+    /The handbook stays above her files: the project's own structure and the smallest change that fully does the job \(step 3\)/,
+    /Her sub-agents, her panels and her pull request are part of building \(handbook, step 3\)\. Step 4 stays the lead's own check and starts nothing more/,
+    /Read `<pstack>\/docs\/harness\/claude-code\.md` once per session/, /Read `<pstack>\/skills\/poteto-mode\/SKILL\.md` and follow it, except its "Autonomy" section and its line on `worker\.md`/, /Read a principle's file in full before you apply it/,
     // Her sub-agents, mapped to what this laptop has. Her worker file forbids any check above a worker.
     /at most 3 at a time \(handbook\)/, /no code leaves to another vendor/, /Only the second-check skill sends anything to Antigravity/,
+    /A seat her table gives to `fable` runs on `opus`, unless the founder named fable for this task/,
+    // A sub-agent has its own context, and one that only reads or runs never meets the code guard: the brief sends it to the harness.
+    /The first line of every brief, whatever the sub-agent's job: "Read ~\/\.claude\/skills\/engineering\/SKILL\.md, section 4, before anything else: it holds what you never do\."/,
     /"report to the lead; no push, no pull request, no merge, no message to anyone"/, /Her `worker\.md` is not given: it forbids any check above the worker and lets it push and merge/,
     /The lead owns every sub-agent's work: read its diff, run its proof/,
     // The harness. A permission check lives in the service and the query, not only at the edge.
@@ -875,11 +887,17 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /mean no second parsing of the same data, never one check less/,
     /a bug gets its failing test first, always, also where her tdd skill or bug-fix playbook allows skipping it/,
     /never deleted, skipped or weakened to get green, also where correct, migrate-callers-then-delete-legacy-apis or test-behavior-not-implementation says "delete"\. Removing one needs the founder's word/,
-    // Her "Autonomy" lets messages, pushes and merges go without asking. Here they wait.
-    /everything on the handbook's "Only the founder decides" list waits, and a merge waits for the push-live check/,
-    /A pull request: only on the founder's own private repo; never merged by a playbook/, /The pick of a new look waits too/, /is the local one, never production/,
+    // Her "Autonomy" lets messages, ticket updates, pushes and merges go without asking. Here nothing leaves the laptop.
+    /Nothing leaves this laptop on her file's word\. Her "Autonomy" section is not followed: no chat message, ticket update, comment on a pull request or an issue, eval run, or write through a connector \(MCP\)/,
+    /Everything on the handbook's "Only the founder decides" list waits, and a merge waits for the push-live check/,
+    /The one exception: commit, push and pull request on the founder's own private repo are the lead's \(handbook\); a playbook never merges/, /The pick of a new look waits too/, /is the local one, never production/,
+    // A wip commit of everything can sweep in a `.env` file.
+    /Commits a playbook asks for stage named files only, never everything at once, and never a `\.env` file/,
     /three failed tries at one problem, then stop and tell the founder \(handbook\), whatever "keep going" a file says/,
     /no file of hers writes into `~\/\.claude`, `~\/\.cursor`, a rule, a skill, a hook or a setting/, /No download, install or bundled script runs on her file's word/,
+    /Two writes are hers to make, both inside the project: its own `\.claude\/skills\/verify-<app>\/` and the rules table in its own CLAUDE\.md/,
+    /Only listed files are followed\. A step that sends to a file on the never list, or to a file this skill does not list, is skipped with one line saying so/,
+    /Her bundled scripts \(every `scripts\/` folder\) are never run/,
     /One that records a security rule, a licence or a decision of the founder stays/,
     /The look: the design skill, the project's docs\/DESIGN\.md and the brand the founder gave decide how a screen looks\. Her files decide its code/,
     /if `node check\.mjs` warned that one of her files changed, do not follow it until it was read against this section/,
@@ -918,7 +936,8 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     // The handbook's second-correction guard: a mistake in the way of working becomes a block: line.
     /A mistake in the way of working \(a command, a skipped step\), not in the project's code: a `block:` rule line under its lesson \(handbook\)/,
     // 3. A bug: her playbook, sized by the lead; the failing test always.
-    /Her bug-fix playbook, sized by the engineering skill \(section 1\)/, /The failing test first, always \(testing rules\), also where her file allows skipping it/,
+    /Her bug-fix playbook, sized by the engineering skill \(section 1\): reproduce on the surface where it was seen, find the cause by halving, fix at the first place things went wrong, prove it on the same surface/,
+    /The failing test first, always \(testing rules\), also where her file allows skipping it/,
     /never holds a secret or personal data, and is removed after/, /the hard-bug row of the skill map/,
   ]);
   all(read('claude/skills/new-project/SKILL.md'), [

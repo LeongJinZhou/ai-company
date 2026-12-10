@@ -57,9 +57,9 @@ the other in the plan. Never ask what the project or the web can answer.
   undone.
 - Big work is cut into small parts. Each part is built, checked and saved
   (a local commit) before the next one starts.
-- Who builds: the engineering skill. A small order: the lead, alone.
-  Larger: Lauren Tan's playbook, her sub-agents included. At most 3
-  parallel sessions, each in a worktree.
+- Who builds: the engineering skill. Small: the lead, alone. Larger: Lauren
+  Tan's playbook, her sub-agents and their models. At most 3 parallel
+  sessions, each in a worktree.
 - A new project with a database or a login: architect reviews the data
   model in docs/SPEC.md once, before any code.
 - Read the plan's skill files before writing. Any screen: the design skill
