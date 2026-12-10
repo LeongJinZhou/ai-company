@@ -54,7 +54,9 @@ rows "$KIT/plugins.txt" | while read -r repo id state; do
   [ "$id" = - ] && continue
   echo "-- $id ($state)"
   claude plugin install "$id" --scope user </dev/null >/dev/null 2>&1
-  claude plugin update "$id" </dev/null >/dev/null 2>&1
+  # pstack's files are followed as instructions and the kit read one version of them
+  # (pstack-read.json): it stays on the installed version until the kit is brought along.
+  [ "$id" = pstack@cursor-plugins ] || claude plugin update "$id" </dev/null >/dev/null 2>&1
   if [ "$state" = on ]; then
     claude plugin enable "$id" --scope user </dev/null >/dev/null 2>&1
   else

@@ -60,7 +60,7 @@ The company learns without being asked twice. Every message of the founder carri
 | `claude/rules/` | Always-on rules: security, testing and the skill map. Every file here loads into every session, so nothing else goes in |
 | `claude/agents/` | 13 staff agents |
 | `claude/hooks/` | The guards: `guard.mjs` is what Claude Code runs; the rules are in the files beside it |
-| `claude/skills/` | 10 company skills: design (the look of every screen; a guard makes a session read it), new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed), second-check (Antigravity checks screens and changed code, the lead checks its answer) |
+| `claude/skills/` | 12 company skills: design (the look of every screen; a guard makes a session read it), new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed), second-check (Antigravity checks screens and changed code, the lead checks its answer), engineering (how code is shaped, changed and measured: Lauren Tan's 24 principles and her way per kind of work lead here), project-proof (a project gets a scripted way to prove its features with a feature map, a mistake made twice becomes a check in the project, a bug is reproduced before it is fixed) |
 | `claude/templates/` | 6 project templates (one is `DESIGN.md`: a product's look and the founder's corrections of it), and the layout check a project copies in: it measures a screen at phone and laptop width and frames what is out of line |
 | `claude/git-hooks/` | 2 git hooks: commit-msg, pre-commit |
 | `plugins.txt` | Every plugin, and whether it is on or off |
@@ -130,7 +130,7 @@ flowchart TD
 
 ## Plugins
 
-There is 1 core plugin, always on (caveman), and 16 plugins that are off until a task needs them; one more marketplace is added for on-demand installs.
+There is 1 core plugin, always on (caveman), and 17 plugins that are off until a task needs them; one more marketplace is added for on-demand installs. One of them is pstack, Lauren Tan's engineering skills from Cursor's plugin repo. On engineering her way leads: the kit's engineering and project-proof skills follow 29 pstack files (her 24 principle files, its notes for Claude Code, and the maker of a project's verification skill: its sections 1 to 4, with its 3 example files), and take her playbooks in the kit's own form. Security, tests, cost and what only the founder decides stay the kit's. `pstack-read.json` holds the fingerprint of every pstack file the kit follows; `node check.mjs` warns when one is not the text the kit read, and that file is then not followed.
 
 A plugin that is `on` in `plugins.txt` loads into every session, so the core
 is kept small: with five plugins on, a new session loaded about 76,000 tokens

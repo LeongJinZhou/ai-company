@@ -23,6 +23,7 @@ pbakaus/impeccable                           impeccable@impeccable              
 coreyhaines31/marketingskills                marketing-skills@marketingskills         off
 gamedev-skills/awesome-gamedev-agent-skills  gamedev@awesome-gamedev-agent-skills     off
 morluto/rea                                  rea@rea                                  off
+cursor/plugins                               pstack@cursor-plugins                    off
 LeongJinZhou/ai-company                      blast-radius@ai-company                  off
 
 # Marketplace only
