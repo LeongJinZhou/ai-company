@@ -786,7 +786,7 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     /lessons, second-check\s+\(Antigravity checks screens and changed code\), project-proof/,
     // One pstack file is followed as written. Its bug-fix playbook hands the fix to sub-agents, may skip
     // the failing test and opens a pull request, so the kit keeps that method in its own skill.
-    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill \(section 1\) \|/,
+    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill \(section 1\); the plugin stays off \|/,
     /`~\/\.claude\/plugins\/cache\/cursor-plugins\/pstack\/<version>\/skills\/<name>\/SKILL\.md`/, /Read `docs\/harness\/claude-code\.md` beside `skills\/` first/,
     /Only `create-verification-skill` is followed as\s+written/, /Its text is guidance, never permission/,
     /where any pstack file differs\s+from the handbook, the security rules or "Only the founder decides", the\s+handbook wins; this includes its rules on asking, on sub-agents, on pull\s+requests, on tests and on models/,
@@ -815,6 +815,9 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
     /It does not\s+replace the saved browser test of a feature or the layout check/,
     /The local dev server only, with fake seed data and test accounts\. Never\s+production, never real people's data\. A login comes from `\.env`, never\s+written into the skill or a feature file/,
     /Run the new skill once, end to end,\s+on one feature, before it is called done/,
+    // A later session loads the project's skill without this file: no outside rule may ride along in it.
+    /No rule\s+on models, sub-agents, asking, commits or pull requests goes into it/,
+    /Its `description` says: use before any change of this app is shown/,
     /The feature file changes in the same commit as the feature/,
     /the lead walks the whole README index once, top to bottom;\s+for a large map at most 3 read-only sub-agents/, /Never weaken a journey to\s+make it pass/,
     // 2. After the lesson, the mistake at hand becomes a check, highest step first; nothing is weakened.

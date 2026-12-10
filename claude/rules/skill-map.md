@@ -45,7 +45,7 @@ plugin "just in case".
 | Memory across sessions beyond docs/SPEC.md and docs/STATUS.md | claude-mem@thedotmack | |
 | Strict step-by-step process: brainstorm, plan, TDD | superpowers@superpowers-dev | asks many questions; only when the founder wants that |
 | Extra-minimal code mode | ponytail@ponytail | removes polish nobody asked for; not for screens |
-| A project has no scripted way to prove its features (screens, API, CLI) | none: read the file | pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill (section 1) |
+| A project has no scripted way to prove its features (screens, API, CLI) | none: read the file | pstack@cursor-plugins, `create-verification-skill` only, inside the limits of the project-proof skill (section 1); the plugin stays off |
 | A bug that survived one fix | none: read the file | `~/.claude/plugins/cache/superpowers-dev/**/skills/systematic-debugging/SKILL.md`; the plugin stays off |
 
 pstack (pstack@cursor-plugins, Lauren Tan's engineering skills): its files are

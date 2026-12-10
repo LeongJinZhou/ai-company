@@ -30,6 +30,11 @@ file: skill map), inside these limits:
   written into the skill or a feature file.
 - Start with the 3 to 5 main features. Run the new skill once, end to end,
   on one feature, before it is called done.
+- The new skill holds only how to start, drive and prove this app. No rule
+  on models, sub-agents, asking, commits or pull requests goes into it: a
+  later session loads it without this file. Read it once more for that.
+- Its `description` says: use before any change of this app is shown. That
+  line is what brings a later session to it.
 
 When: an adopted project, at once; a new project, when its first feature
 runs (new-project skill).
