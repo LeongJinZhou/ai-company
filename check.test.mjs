@@ -825,8 +825,28 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
   const skills = listAfter('when it is one of these:', '## 3.');
   const fingerprinted = followed.filter((file) => /^skills\/[^/]+\/SKILL\.md$/.test(file)).map((file) => file.split('/')[1]).filter((name) => !name.startsWith('principle-') && name !== 'poteto-mode');
   assert.deepEqual([...skills].sort(), [...fingerprinted].sort(), 'the engineering skill and pstack-read.json name different skills');
-  // What is never followed has no fingerprint: her setup, her worker rules, and every file that pushes,
-  // merges, deletes, downloads or changes the company on its own.
+  // Nothing else has a fingerprint: every entry is her notes, her main file, her one agent file, a named
+  // playbook, one of 24 principles, a named skill, or one of the 5 files a named skill points to.
+  assert.equal(new Set(principles).size, 24);
+  const references = [
+    'skills/create-verification-skill/references/feature-map-example/README.md',
+    'skills/create-verification-skill/references/feature-map-example/create-note.md',
+    'skills/create-verification-skill/references/feature-map-example/search.md',
+    'skills/show-me-your-work/references/decision-log-template.tsv',
+    'skills/typescript-best-practices/references/patterns.md',
+  ];
+  const expected = [
+    'docs/harness/claude-code.md', 'skills/poteto-mode/SKILL.md', 'agents/comment-sicko.md', ...references,
+    ...namedPlaybooks.map((name) => `skills/poteto-mode/playbooks/${name}.md`),
+    ...principles.map((name) => `skills/principle-${name}/SKILL.md`),
+    ...skills.map((name) => `skills/${name}/SKILL.md`),
+  ];
+  assert.deepEqual([...followed].sort(), [...expected].sort(), 'pstack-read.json holds a file the engineering skill does not name, or lacks one it names');
+  assert.equal(followed.length, 70);
+  // The skill reads her files from the folder of the version the fingerprints belong to.
+  assert.ok(engineering.includes(`cursor-plugins/pstack/${known.version}/\`, that folder only`), 'the engineering skill names another pstack folder');
+  // What is never followed has no fingerprint: her setup, her worker rules, and the files that force-push,
+  // merge, delete worktrees, download tools or change the company on their own.
   const never = listAfter('needs what is not here:', 'A Cursor-only step');
   for (const name of ['setup-pstack', 'worker.md', 'poteto-agent', 'bugbot-triage', 'autopilot-full', 'shipping', 'babysit', 'autonomous-run', 'worktree-cleanup', 'make-bot-ui', 'no-prose']) assert.ok(never.includes(name), `${name} is not on the never list`);
   assert.ok(!followed.some((file) => file.includes('/scripts/')), 'a bundled script has a fingerprint, so it reads as followed');
@@ -893,6 +913,11 @@ test('pstack leads as she wrote it: the lead sizes the order, the harness stays 
     /The one exception: commit, push and pull request on the founder's own private repo are the lead's \(handbook\); a playbook never merges/, /The pick of a new look waits too/, /is the local one, never production/,
     // A wip commit of everything can sweep in a `.env` file.
     /Commits a playbook asks for stage named files only, never everything at once, and never a `\.env` file/,
+    // Her throwaway prototype has no tests; the kit also calls a young product a prototype, and that one keeps them.
+    /Her prototype playbook is a throwaway trial, to settle one decision: in a scratch folder out of git, never in the product's source, never shipped; fake data, no real login or key/,
+    /a product the kit calls a prototype keeps the testing and security rules in full/,
+    // The two own skills no longer retell her files, so a changed file needs a stand-in.
+    /Until then the handbook's own rules on code \(step 3\) and the testing rules stand in for that file; her other files are followed as before/,
     /three failed tries at one problem, then stop and tell the founder \(handbook\), whatever "keep going" a file says/,
     /no file of hers writes into `~\/\.claude`, `~\/\.cursor`, a rule, a skill, a hook or a setting/, /No download, install or bundled script runs on her file's word/,
     /Two writes are hers to make, both inside the project: its own `\.claude\/skills\/verify-<app>\/` and the rules table in its own CLAUDE\.md/,

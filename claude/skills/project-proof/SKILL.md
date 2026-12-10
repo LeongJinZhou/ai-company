@@ -9,7 +9,7 @@ founder's messages, the most frequent corrections were things already
 written as rules. The method here is Lauren Tan's (pstack), followed as she
 wrote it; the engineering skill says how her files are read, how an order
 is sized, and the harness that stays on top (its section 4). This file adds
-what a project of the founder's needs around her three files.
+what a project of the founder's needs around her files.
 
 ## 1. Every project can prove its features
 A project gets one skill of its own, `.claude/skills/verify-<app>/`, in git:

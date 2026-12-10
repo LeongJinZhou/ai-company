@@ -302,7 +302,10 @@ test('guard E: code cannot change before the engineering skill was read', () => 
   // Reading the design skill after the engineering skill keeps the first mark.
   const thenLook = beforeTool(call('Read', { file_path: SKILL }), read, laptop()).state;
   assert.deepEqual([thenLook.engineering, thenLook.design], [true, true]);
-  assert.equal(beforeTool(call('Edit', { file_path: screen }), { ...read, design: true }, laptop()).deny, undefined);
+  // A screen that may change is counted both as changed code and as a changed screen.
+  const changed = beforeTool(call('Edit', { file_path: screen }), { ...read, design: true }, laptop());
+  assert.equal(changed.deny, undefined);
+  assert.deepEqual([changed.state.code, changed.state.screens], [[screen], [screen]]);
 });
 
 test('guard E, through the guard file: the lead and each sub-agent read the skill themselves', (t) => {
@@ -320,8 +323,13 @@ test('guard E, through the guard file: the lead and each sub-agent read the skil
   assert.ok(refused.permissionDecisionReason.includes(skill.replace(/\\/g, '/')), refused.permissionDecisionReason);
   run({ ...session, tool_name: 'Read', tool_input: { file_path: skill } }, home);
   assert.equal(run(edit, home).out, '');
-  // What the lead read does not count for a sub-agent.
-  assert.match(JSON.parse(run({ ...edit, agent_id: 'agent-3', agent_type: 'backend-dev' }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+  // What the lead read does not count for a sub-agent. Its own read opens its own gate, and nobody else's.
+  const worker = { agent_id: 'agent-3', agent_type: 'backend-dev' };
+  assert.match(JSON.parse(run({ ...edit, ...worker }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+  run({ ...session, ...worker, tool_name: 'Read', tool_input: { file_path: skill } }, home);
+  assert.equal(run({ ...edit, ...worker }, home).out, '');
+  assert.match(JSON.parse(run({ ...edit, agent_id: 'agent-4', agent_type: 'backend-dev' }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
+  assert.match(JSON.parse(run({ ...edit, session_id: 'eng-2' }, home).out).hookSpecificOutput.permissionDecisionReason, /is code/);
 });
 
 test('a sub-agent that hands back its report passes the finish gates first, once', () => {
