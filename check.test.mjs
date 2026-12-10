@@ -778,6 +778,27 @@ test('Antigravity checks screens and changed code, and the lead checks its answe
   for (const line of runs) assert.match(line, /^\s+cd "<ask>" && ~\/\.gemini\/bin\/agy -p "\$\(cat q\.txt\)" --mode plan /, line);
 });
 
+test('pstack is installed off, and three of its skills are wired in under the handbook', () => {
+  const state = Object.fromEntries(rows('plugins.txt').map((r) => [r[1], r[2]]));
+  assert.equal(state['pstack@cursor-plugins'], 'off');
+  const map = read('claude/rules/skill-map.md');
+  all(map, [
+    // A written rule did not stop 126 corrections; a project that can prove its own features does.
+    /\| A project has no scripted way to prove its features \(screens, API, CLI\) \| none: read the file \| pstack `create-verification-skill`, then `maintain-verification-skill` with each change;.*`\.claude\/skills\/verify-<app>\/` \|/,
+    /\| The same kind of mistake in a project, a second time \| none: read the file \| pstack `correct`: make it impossible in the project - structure first, then types, then a lint whose error names the fix, then a test; a written rule last \|/,
+    /\| Any bug \| none: read the file \| pstack `poteto-mode\/playbooks\/bug-fix\.md`: reproduce it first, fix the root cause, prove the fix on the real app \|/,
+    /`~\/\.claude\/plugins\/cache\/cursor-plugins\/\*\*\/skills\/<name>\/SKILL\.md`/, /`\*\*\/docs\/harness\/claude-code\.md` there first/,
+    // Its own rules send messages unasked, hand the building to sub-agents and pick the costliest models: the handbook's rules stay on top.
+    /Only the three rows above are wired in/, /Its rules on asking, on\s+sub-agents and on models do not apply here: the handbook's do/,
+    // Its setup writes into the rules folder, which every session loads and which is the kit's own folder.
+    /Never run its\s+`setup-pstack`: it writes a rule file into `~\/\.claude\/rules\/`/,
+  ]);
+  all(read('claude/skills/new-project/SKILL.md'), [
+    /7\. When the first feature runs \(adopted project: now\), give the project its own way to prove its features/,
+    /the map changes in the same commit as the feature/,
+  ]);
+});
+
 test('agent models are pinned', () => {
   const models = {
     architect: 'fable', 'backend-dev': 'sonnet', 'code-reviewer': 'opus', 'devops-engineer': 'sonnet', 'frontend-dev': 'sonnet',

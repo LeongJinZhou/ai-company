@@ -130,7 +130,7 @@ flowchart TD
 
 ## Plugins
 
-There is 1 core plugin, always on (caveman), and 16 plugins that are off until a task needs them; one more marketplace is added for on-demand installs.
+There is 1 core plugin, always on (caveman), and 17 plugins that are off until a task needs them; one more marketplace is added for on-demand installs. One of them is pstack, Lauren Tan's engineering skills from Cursor's plugin repo: three of its skills are wired into the skill map (a project gets a scripted way to prove its features, with a feature map; a repeated mistake becomes a check in the project; a bug is reproduced first), and the handbook's own rules stay on top of it.
 
 A plugin that is `on` in `plugins.txt` loads into every session, so the core
 is kept small: with five plugins on, a new session loaded about 76,000 tokens

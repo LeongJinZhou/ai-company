@@ -43,7 +43,17 @@ plugin "just in case".
 | Memory across sessions beyond docs/SPEC.md and docs/STATUS.md | claude-mem@thedotmack | |
 | Strict step-by-step process: brainstorm, plan, TDD | superpowers@superpowers-dev | asks many questions; only when the founder wants that |
 | Extra-minimal code mode | ponytail@ponytail | removes polish nobody asked for; not for screens |
+| A project has no scripted way to prove its features (screens, API, CLI) | none: read the file | pstack `create-verification-skill`, then `maintain-verification-skill` with each change; the skill and its feature map (one short file per feature) go in the project's `.claude/skills/verify-<app>/` |
+| The same kind of mistake in a project, a second time | none: read the file | pstack `correct`: make it impossible in the project - structure first, then types, then a lint whose error names the fix, then a test; a written rule last |
+| Any bug | none: read the file | pstack `poteto-mode/playbooks/bug-fix.md`: reproduce it first, fix the root cause, prove the fix on the real app |
 | A bug that survived one fix | none: read the file | `~/.claude/plugins/cache/superpowers-dev/**/skills/systematic-debugging/SKILL.md`; the plugin stays off |
+
+pstack (pstack@cursor-plugins, Lauren Tan's engineering skills): its files are
+`~/.claude/plugins/cache/cursor-plugins/**/skills/<name>/SKILL.md`. Read
+`**/docs/harness/claude-code.md` there first: it maps Cursor's names to Claude
+Code's. Only the three rows above are wired in. Its rules on asking, on
+sub-agents and on models do not apply here: the handbook's do. Never run its
+`setup-pstack`: it writes a rule file into `~/.claude/rules/`.
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
 (feature-dev, pr-review-toolkit, security-guidance, hookify, ...).
