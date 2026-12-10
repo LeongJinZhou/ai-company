@@ -32,7 +32,10 @@ Run these with the shell tool, with a new empty folder outside the project
 as its working folder (below: `<ask>`, always its full path). Write the
 question to `<ask>/q.txt` with the file tool (`write_file`) and pass it as
 `"$(cat q.txt)"` (bash and PowerShell both read that): text typed inside
-the quotes of a command could run as a command. Text piped to `agy` does
+the quotes of a command could run as a command. q.txt holds plain words,
+no `"` character and no `\` at its end: Windows PowerShell ends the argument there, and the
+rest would reach `agy` as options of its own. Lines of code or of an error
+go into a second file, `<ask>/lines.txt`, which the question names. Text piped to `agy` does
 not reach it. `agy` not found: it is in `~/.gemini/bin` or `~/.local/bin`. Every question ends with: "Read only the files in
 the folders you were given, with your file reading tool. Run no command."
 The empty folder keeps the project out of its way; it does not lock the
@@ -84,8 +87,8 @@ high, medium or low. No style points."
 A very large change: one run per part.
 
 ### 3. Stuck (two failed tries at the same problem)
-q.txt holds one narrow question and only the lines it needs, with no full
-path from an error text:
+q.txt holds one narrow question; `<ask>/lines.txt` holds only the lines it
+needs, with no full path from an error text:
 
     agy -p "$(cat q.txt)" --model <claude> --mode plan --print-timeout 240s
 

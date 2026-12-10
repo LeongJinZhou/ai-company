@@ -18,11 +18,15 @@ const TAKES_A_PICTURE = /screenshot/i;
 export const isCode = (path) => Boolean(path) && !NOT_CODE.test(slashes(path));
 // Looking at files or at git, or moving files about, proves nothing about the product, whatever
 // words the command holds: `mkdir build` builds nothing, and copying the layout check does not run it.
-const RUNS_NOTHING = /^(git|gh|ls|dir|cat|type|echo|cd|pwd|grep|rg|head|tail|wc|find|which|cp|mv|mkdir|rm|touch|Get-ChildItem|Get-Content|Select-String|Copy-Item|Move-Item|New-Item|Remove-Item)\b/i;
+// Nor does asking whether a file is there (`Test-Path` holds the word test), waiting
+// (`Start-Sleep` holds start) or installing a tool (`npm i -D vitest` names one).
+const RUNS_NOTHING = /^(git|gh|ls|dir|cat|type|echo|cd|pwd|grep|rg|head|tail|wc|find|which|cp|mv|mkdir|rm|touch|sed|findstr|less|more|Get-ChildItem|Get-Content|Get-Item|Select-String|Copy-Item|Move-Item|New-Item|Remove-Item|Test-Path|Resolve-Path|Start-Sleep|Write-Host|Write-Output|(npm|pnpm|yarn|bun)\s+(i|install|ci|add)|npx\s+playwright\s+install|pip3?\s+install|composer\s+(install|require|update))\b/i;
 const LAYOUT_CHECK = /layout-check|playwright(\.cmd)?\s+test/i;
 // taste-skill checks its own pages in a browser. `gate.mjs --start` only arms the gate and
 // `--done` ends the build unchecked: neither is a check, nor is a call for help or from a hook.
 const TASTE_CHECK = /(^|[\\/\s"'])(scripts[\\/](gate|consistency)|assets[\\/]layout[\\/]check)\.mjs(?!.*\s--(start|done|hook|help)\b)/i;
+// The layout check started from a quoted path: `node "C:/Users/Some One/proj/e2e/support/layout-check.mjs"`.
+const QUOTED_LAYOUT_CHECK = /^\s*node(\.exe)?\s+["'][^"']*layout-check\.mjs["']/i;
 // A script whose path is quoted, as it must be when a folder name holds a space.
 const RUNS_QUOTED_SCRIPT = /^\s*(node|bun|deno|php|python[\d.]*|ruby|bash|sh|pwsh)(\.exe)?\s+["'][^"']+\.\w+["']/i;
 
@@ -41,13 +45,14 @@ export const runsSomething = (command) => runningParts(command).some((part) => R
 // True when one part of the command runs the layout check, by itself or inside a Playwright run,
 // or one of taste-skill's own browser checks.
 export const runsLayoutCheck = (command) =>
-  runningParts(command).some((part) => LAYOUT_CHECK.test(part)) || typedParts(command).some((part) => /^\s*node(\.exe)?\s/i.test(part) && TASTE_CHECK.test(part));
+  runningParts(command).some((part) => LAYOUT_CHECK.test(part)) || typedParts(command).some((part) => /^\s*node(\.exe)?\s/i.test(part) && (TASTE_CHECK.test(part) || QUOTED_LAYOUT_CHECK.test(part)));
 export const opensBrowser = (tool) => OPENS_A_BROWSER.test(String(tool || ''));
 export const takesPicture = (tool) => TAKES_A_PICTURE.test(String(tool || ''));
 
-// Marks code as changed: what was run before no longer proves anything.
+// Marks code as changed: what was run before no longer proves anything. A change made after
+// the session was sent back starts a new round, so the finish gate asks about it again.
 export function codeChanged(state, file) {
-  return { ...state, code: [...new Set([...(state.code || []), slashes(file)])].slice(-20), ran: false };
+  return { ...state, code: [...new Set([...(state.code || []), slashes(file)])].slice(-20), ran: false, sentBack: false };
 }
 
 export const codeWasRun = (state) => !state.code?.length || Boolean(state.ran);

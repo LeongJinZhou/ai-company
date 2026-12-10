@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lessonKey, loadRules, matching } from './lessons.mjs';
+import { changedSinceRead, changedTextMessage, readFollowed } from './outside.mjs';
 import { codeChanged, codeWasRun, isCode, opensBrowser, runsLayoutCheck, runsSomething, takesPicture, unrunMessage } from './ran.mjs';
 import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, skillName, slashes, unreadBeforeScreen } from './screens.mjs';
 import { shellWrite, shellWriteMessage } from './shell-write.mjs';
@@ -49,8 +50,9 @@ const text = (path) => {
 const fileOf = (args) => String(args.Path || args.TargetFile || args.AbsolutePath || '');
 
 // Decides one tool call. `world` is what the decision may look at outside the call:
-// exists(path), read(path), rules (the lessons with a rule line), skillFile (the design skill)
-// and findSkill(name), the file of a skill on this laptop.
+// exists(path), read(path), rules (the lessons with a rule line), skillFile (the design skill),
+// findSkill(name), the file of a skill on this laptop, and changed(path): true for a followed
+// file from outside whose text is not the text the kit read.
 // Returns { deny } with the reason, or { state } to let the call go on.
 export function beforeTool(input, state, world) {
   const tool = String(input.toolCall?.name || '');
@@ -81,6 +83,8 @@ export function beforeTool(input, state, world) {
   if (READERS.has(tool)) {
     // Antigravity loads a skill by reading its SKILL.md: there is no tool of its own for that.
     const file = fileOf(args);
+    // A followed file from outside whose text changed since the kit read it is not read as instructions.
+    if (world.changed?.(file)) return { deny: changedTextMessage(file) };
     if (isDesignSkill(file)) return { state: { ...state, design: true } };
     if (isDesignDoc(file)) return { state: { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } };
     if (isPicture(file)) return { state: { ...state, looked: true } };
@@ -145,6 +149,7 @@ export function answer(input, configDir) {
         rules: needsRules ? loadRules(lessons) : [],
         skillFile: join(configDir, 'skills', 'design', 'SKILL.md'),
         findSkill: (name) => findSkill(configDir, name),
+        changed: (path) => changedSinceRead(path, configDir, readFollowed, text),
       });
     }
     if (decided.state && JSON.stringify(decided.state) !== JSON.stringify(state)) writeState(file, decided.state);

@@ -50,10 +50,12 @@ echo "== Plugins"
 rows "$KIT/plugins.txt" | while read -r repo name state; do
   [ "$name" = - ] && continue
   echo "-- $name ($state)"
-  # An install over an existing one replaces it: that is the update. pstack's files are
-  # followed as instructions and the kit read one version of them (pstack-read.json): once
-  # installed it stays as it is until the kit is brought along.
-  [ "$name" = pstack ] && [ -d "$DEST/plugins/pstack" ] || agy plugin install "https://github.com/$repo" </dev/null >/dev/null 2>&1
+  # An install over an existing one replaces it: that is the update. The files of pstack and of
+  # frontend-design are followed as instructions and the kit read one version of them
+  # (pstack-read.json): once installed, each stays as it is until the kit is brought along.
+  read_once=no
+  case "$name" in pstack|frontend-design) [ -d "$DEST/plugins/$name" ] && read_once=yes ;; esac
+  [ "$read_once" = yes ] || agy plugin install "https://github.com/$repo" </dev/null >/dev/null 2>&1
   if [ "$state" = on ]; then
     agy plugin enable "$name" </dev/null >/dev/null 2>&1
   else

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { agyFolders, claudeHooks, commitsBehind, fingerprint, guardAnswers, guardProblems, lessonsProblems, linkProblems, modelLabels, offersSecondChecker, output, problems, pstackProblems, pstackRead, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
+import { agyFolders, alsoReadWarning, claudeHooks, commitsBehind, fingerprint, guardAnswers, guardProblems, lessonsProblems, linkProblems, modelLabels, offersSecondChecker, output, problems, pstackProblems, pstackRead, pstackWarning, rows, ruleProblems, runs, screenSkillProblems, settingsProblems, strayRuleProblems, toolProblems, tools } from './check.mjs';
 import { GUARD_NAME, guardHooks, withGuards } from './settings-merge.mjs';
 
 const here = (p) => join(import.meta.dirname, p);
@@ -407,7 +407,8 @@ test('the README says what the guards and the second check do on the machine', (
   all(section(readme, 'What differs from the Claude Code kit'), [
     /answering `\{"decision": "deny"\}` with exit code 0/, /a guard that lets a call pass prints nothing/, /a `when:` lesson arrives with the model's next step/,
     /The second checker is a Claude model inside Antigravity/, /costs Claude tokens on every screen/, /`\.agents\/skills\/verify-<app>\/`/,
-    /follows 28 pstack files/, /installs pstack once and does not replace it/,
+    /follows 28 pstack files/, /installs these two plugins once and does not replace them/,
+    /refuses the read of a followed file whose text is not the text the kit read/,
   ]);
   all(readme, [/An account that is offered no Claude model skips the second check and says so/, /never a whole repo, a secret, real people's data, a client's name or an internal document/]);
 });
@@ -853,7 +854,9 @@ test('a Claude model checks screens and changed code, and the lead checks its an
     // Before a push the builder never has the last word, on its fix either.
     /In the push-live check the fix of its medium or\s+higher point goes back to it, in one more run on the new change/, /seed and fixture files made from real data, exports, dumps/,
     /in a\s+question no name of a client or a person\. A picture or the code may show\s+the client's own name \(a logo, a title\); nothing more about the client/,
-    /It reads `<ask>` only: look at each picture yourself for real people's data/, /one narrow question and only the lines it needs/,
+    /It reads `<ask>` only: look at each picture yourself for real people's data/, /one narrow question; `<ask>\/lines\.txt` holds only the lines it\s+needs/,
+    // A double quote inside the question would end the argument in Windows PowerShell: the rest would be options of agy.
+    /q\.txt holds plain words,\s+no `"` character and no `\\` at its end/, /Lines of code or of an error\s+go into a second file, `<ask>\/lines\.txt`, which the question names/,
     // Its answer is a claim: the lead tests each point, and says what it dropped.
     /not a reviewer agent: step 4\s+stays the lead's own/, /Its answer is a claim, not a fact\. Test every point yourself/, /Drop what is false, with\s+one line why/,
     /On a screen the lead checks each fix itself/, /Second\s+check: N points, M\s+fixed, K\s+dropped/, /what the second model builds or proposes, the\s+lead reviews like its own work/,
@@ -894,8 +897,19 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   assert.doesNotMatch(map, /maintain-verification-skill|playbooks\/|pstack `correct`|claude-code\.md/);
   const known = pstackRead();
   assert.match(map, new RegExp(`these files in version ${known.version.replaceAll('.', '\\.')} \\(\`pstack-read\\.json\`\\)`));
-  // update.sh installs pstack once and does not move it to text nobody here has read.
-  assert.ok(read('update.sh').includes('[ "$name" = pstack ] && [ -d "$DEST/plugins/pstack" ] || agy plugin install "https://github.com/$repo"'), 'update.sh replaces pstack');
+  // update.sh installs pstack and frontend-design once and does not move them to text nobody here has read:
+  // agy installs from a branch only, so the text cannot be fixed to one commit.
+  const installer = read('update.sh');
+  assert.ok(installer.includes('case "$name" in pstack|frontend-design) [ -d "$DEST/plugins/$name" ] && read_once=yes ;; esac'), 'update.sh replaces a plugin whose text the kit read');
+  assert.ok(installer.includes('[ "$read_once" = yes ] || agy plugin install "https://github.com/$repo"'), 'update.sh installs a read plugin again');
+  assert.equal((installer.match(/agy plugin install/g) || []).length, 1);
+  // frontend-design is on the list too, by its path under the plugins folder; a changed text is a warning,
+  // and the guard refuses its read (guard.test.mjs).
+  assert.deepEqual(Object.keys(known.alsoRead), ['frontend-design/skills/frontend-design/SKILL.md']);
+  const also = { alsoRead: { 'x/skills/x/SKILL.md': fingerprint('read') } };
+  assert.equal(alsoReadWarning({ 'x/skills/x/SKILL.md': fingerprint('read') }, also), '');
+  assert.equal(alsoReadWarning({}, also), '');
+  assert.match(alsoReadWarning({ 'x/skills/x/SKILL.md': fingerprint('new') }, also), /^WARN: x\/skills\/x\/SKILL\.md: not the text the kit read\. The guard refuses its read/);
   // The list of followed files is exactly: the skill maker with its 3 example files, 24 principles.
   // pstack's notes for Claude Code are not followed here.
   const followed = Object.keys(known.files);
@@ -933,7 +947,7 @@ test('a project proves its own features: the method is pstack\'s, the rules are 
   assert.equal(strayRuleProblems(['security.md', join('extra', 'other.md')]).length, 1);
   // A Finder file is not a rule and loads nowhere.
   assert.deepEqual(strayRuleProblems(['.DS_Store', 'testing.md']), []);
-  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\.map\(String\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackHere, pstackKnown\)\)/, /const pstackNote = pstackWarning\(pstackHere, pstackKnown\)/, /if \(pstackNote\) console\.error\(pstackNote\)/, /pstackFound\(join\(dest, 'plugins', 'pstack'\), pstackKnown\)/]);
+  all(read('check.mjs'), [/strayRuleProblems\(readdirSync\(join\(dest, 'rules'\), \{ recursive: true \}\)\.map\(String\)\)/, /bad\.push\(\.\.\.pstackProblems\(pstackHere, pstackKnown\)\)/, /const pstackNote = \[pstackWarning\(pstackHere, pstackKnown\), alsoReadWarning\(alsoHere, pstackKnown\)\]\.filter\(Boolean\)\.join\('\\n'\)/, /if \(pstackNote\) console\.error\(pstackNote\)/, /pstackFound\(join\(dest, 'plugins', 'pstack'\), pstackKnown\)/]);
 
   // The engineering skill: hers leads, four things stay the kit's, and it names every principle the kit follows.
   const engineering = read('antigravity/skills/engineering/SKILL.md');

@@ -1,5 +1,64 @@
 # Status
 
+## Brought up to date with `main` at `198a2c4` (2026-12-10)
+Work branch `work/carry-over-main-198a2c4`, cut from `antigravity`. Local commits only; nothing is pushed. It carries over 2.1.0 and the four changes after it: guards, lessons with a rule line, the lead decides and builds at once, the screen skills, a new look from real material, the second check, the engineering and project-proof skills with pstack. The list is in `CHANGELOG.md`.
+
+Tried in real `agy` 1.5.27 sessions on Windows (headless, `agy -p`), lead model Gemini 4 Neon (High):
+- The handbook loads from `~/.gemini/config/GEMINI.md` after `bash update.sh`: asked about two new rules, the session quoted "Show the plan and build at once; do not wait for a yes." and the line on two failed tries.
+- Guard A, from the installed `~/.gemini/config/hooks.json`: `echo hi > out.txt` was refused with the guard's text, and no file was made.
+- Guard B, installed: a sub-agent (`frontend-dev`) was refused the write of `src/page.html`; the refusal named the design skill and the frontend-design skill.
+- Guards A to D on the lead, from a project's own `.agents/hooks.json` (before the install): each refused or held back in a live session. Guard D, installed, on a sub-agent (`backend-dev`): it changed `src/util.js`, ran nothing, and got "Stop hook blocked termination" with the guard's text. A sub-agent has its own conversation, its own tool events and its own finish event.
+- Lessons, with a copy of the guard files beside a throwaway lessons file: a `block: run` line refused the command with the lesson as the reason; a `when: edit` line brought the lesson once, with the model's next step; the correction line arrived at the start of the turn.
+- The guard for text from outside, with a copy of the guard files and a throwaway plugins folder: the read of a pstack file with a changed text was refused with the guard's text.
+- A second change after a hold, installed guard: the session changed `src/a.js`, was held back, changed `src/b.js` and ran nothing, and was held back again; the third finish passed.
+- Second check: `agy -p "$(cat q.txt)" --model claude-sonnet-5-5-medium --mode plan --add-dir <pictures>` from an empty folder opened a picture of a fake-data screen and named three faults. `--model claude-opus-5-5-high --mode plan` read `change.diff` of this change (result under "Checks").
+- Plugins: `agy plugin install` of `frontend-design` and of `pstack` from their folder addresses; the files land in `~/.gemini/config/plugins/<name>/`. All 28 followed pstack files and the frontend-design file were read in full before the skill map pointed at them.
+- `bash update.sh --no-pull` ended with `OK: 14 plugins, 5 reference repos, 1 GitHub skills, handbook, settings, guards and tools in place.` and the semgrep warning.
+
+Different from `main`, on purpose:
+- Hook format: one named entry `ai-company-guard` in `~/.gemini/config/hooks.json`, events `PreToolUse`, `PreInvocation` and `Stop`. A guard refuses with `{"decision": "deny"}` and exit code 0, and prints nothing to let a call pass. An empty `{}` answer refuses every call, and `"allow"` skips Antigravity's own permission question, so the guard prints neither.
+- A `when:` lesson and the correction line arrive as a message with the model's next step; the matching call itself is not held.
+- A sub-agent's first report can reach the lead before its finish is held back: it reports with a message, and the finish event comes after.
+- A read is marked when the guard sees the call, before Antigravity's own permission question. A read the founder then refuses still counts as read.
+- Second checker: a Claude model inside Antigravity, not the Claude Code command line tool. Why: the same account already offers Claude models, so there is no second tool, no second login and no Claude tokens on every screen. An account with no Claude model skips the second check and says so; `check.mjs` warns.
+- pstack: 28 followed files, not 29 (its notes for Claude Code are left out). Two files differ from the copies `main` read by the one line Claude Code's installer adds, so `pstack-read.json` holds this branch's own fingerprints. pstack writes a project's verification skill to `.cursor/skills/`; here it is `.agents/skills/verify-<app>/`. There is no version folder, and `agy plugin install` takes a branch, not a fixed commit (tried: a commit id is refused). So `bash update.sh` installs pstack and frontend-design once and does not replace them, and a guard `main` does not have refuses the read of a followed file whose text is not the text the kit read.
+- taste-skill does not install as a plugin; its file is read from `~/.gemini/config/vendor/taste-skill/skills/`.
+- The design skill is 86 lines (85 on `main`) and the handbook's budget 12200 bytes (12100): the paths under `~/.gemini/config` are longer.
+
+Not tried, or tried in unit tests only:
+- Headless mode refuses every shell command, because it cannot ask. So no session was seen to run a command, and that a run or a look lifts the hold of guards C and D was tried in unit tests only.
+- The three command lines of the second-check skill were run from Git Bash by the session that built this, not by an Antigravity lead with its own shell tool. Which shell that tool uses on Windows, and whether `"$(cat q.txt)"` works in it, was not seen. The first real use is that test.
+- The correction line may show again when a sub-agent's reply wakes the lead (that call is numbered 0 again). Not checked.
+- Guard C on a sub-agent, a `when: run` line, and the marks for a browser call (Playwright) in a live session.
+- The Mac. An account with no Claude model (the warning of `check.mjs` is unit-tested).
+- No screen was built with the new design skill, frontend-design or taste-skill in Antigravity, and no project got a verification skill yet.
+
+Checks (push-live, on the whole change):
+- `node --test`: 89 tests, 86 pass, 0 fail, 3 skipped. `gitleaks dir .`: no leaks. `node check.mjs`: OK. semgrep did not run: it cannot scan on this laptop.
+- code-reviewer: 1 medium, 8 low. The medium is fixed: a change made after a session was sent back finished unchecked. Seen live after the fix: change, held back, a second change with no run, held back again.
+- security-reviewer: no high, 4 medium, 4 low. Two mediums are one cause, text from an unpinned branch (pstack, frontend-design): fixed with the guard that refuses the read of a changed file, seen live. One, a `"` in the question file of the second check: fixed in the skill. One, a planted `node.cmd` that the hook would start in place of node: tried in two live sessions (in the project root and in the project's `.agents` folder, where a project hook runs) and not reproduced, so nothing was changed.
+- security-researcher on frontend-design (Apache-2.0) and pstack (MIT): no advisory, nothing medium or higher. Neither has hooks, a server or an install script. pstack holds helper scripts that download tools when run; the kit follows none of them.
+- Second check (Claude Opus 5.5 inside Antigravity, on `change.diff`): 10 points, 3 fixed, 2 dropped, 5 left open as low. Fixed: guard D counted commands that run nothing (`Test-Path`, `Start-Sleep`, `npm i -D vitest`); the layout check from a quoted path was not counted; a held finish that the founder interrupts no longer lets the next round through. Dropped: "the host may not start the hook" (it starts it: seen in every live session) and four guesses about files it could not see.
+
+- Each reviewer read the fixes of its own findings again: no medium or higher is left.
+
+Open, low, from these checks:
+- The guard for text from outside matches a file by its path: a path through a link into the plugins folder is not judged. Its refusal sends the session to print the file with the shell and read it as data.
+- On a new laptop whose frontend-design text is newer than the one the kit read, screens are built without it, and the only sign is the warning of `node check.mjs`.
+- Guard A does not see every shell write: `cmd /c "echo x > f"`, `py -c`, `node -pe`, a here-string piped into `python -`, a heredoc after `git apply`. `cp`, `mv` and a download are allowed on purpose, so a file brought in that way is not marked as changed.
+- The temp-folder exception is wide: any path with `/tmp/` or `/temp/` in it is neither code nor a screen.
+- A lesson pattern that takes very long to match (`(a+)+$`) stalls the guard until its 20 seconds are over; the call then passes.
+- The guards do not protect their own files: a write to `hooks.json` or to `antigravity/hooks/` passes.
+- An event without a conversation id shares one state file. A lock that is not freed within 2 seconds is taken over, and a state file that cannot be written ends the guard with an error (the call passes). None of the three was seen.
+- A read of a few lines of a file counts as a read of it. A relative path to `docs/DESIGN.md` would not be counted (Antigravity sent full paths in every session seen).
+- The second check's own session gets the correction line at its start.
+- A laptop whose node is on the PATH only inside a shell profile (nvm, fnm) may start no hook, and `check.mjs` cannot see that.
+- The second-check skill's list of what stays out of the diff does not name every kind of key file (`*.p12`, `id_rsa`, `*.sqlite`); gitleaks and the lead's own look are the net.
+
+Not brought over: the three commits `main` got after `198a2c4` (a guard that waits for the engineering skill before a code change; pstack followed as Lauren Tan wrote it, with the lead sizing the order; older rounds of this file moving to `docs/HISTORY.md`). They are the next order for this branch.
+
+Changed on the laptop this was built on: `~/.gemini/config/hooks.json` (new), `~/.gemini/config/GEMINI.md` (the new handbook), the plugins `frontend-design` and `pstack` (installed, off), a few small files in `~/.gemini/config/state/ai-company-guard/`, and about a dozen short test conversations on the Google account.
+
 ## This branch: the company for Google Antigravity (2026-11-20)
 This is the `antigravity` branch. It is the kit of `main` at 2.0.3 with Claude Code switched to Google Antigravity, kept side by side with `main` and never merged into it. Everything below "Done" is the history of the Claude Code kit and is kept for reference.
 

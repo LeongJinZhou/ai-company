@@ -1,11 +1,11 @@
 // Verifies this machine matches plugins.txt, refs.txt, antigravity/ and the tools the installers add. Exit 1 on any mismatch.
 import { execFileSync, execSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseLessons } from './antigravity/hooks/lessons.mjs';
+import { fingerprint } from './antigravity/hooks/outside.mjs';
 import { SCREEN_SKILLS, findSkill } from './antigravity/hooks/skills.mjs';
 import { additions, guardHooks, guardsOn, hooksFile, missing, readSettings, settingsFile } from './settings-merge.mjs';
 
@@ -181,8 +181,16 @@ export const screenSkillProblems = (find) =>
 // the kit read. Fingerprints are compared, not the version: a file can change under the same
 // version number.
 export const pstackRead = () => JSON.parse(readFileSync(join(kit, 'pstack-read.json'), 'utf8'));
-// Line ends differ per laptop (git on Windows), the text does not.
-export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
+export { fingerprint };
+// The files of other plugins the kit follows (`alsoRead`: Anthropic's frontend-design), by their
+// path under the plugins folder. One that is there with another text is unread text too: the
+// guard refuses its read, and the screen guard no longer waits for it.
+export const alsoReadWarning = (found, read) => {
+  const unread = Object.entries(read.alsoRead || {}).filter(([file, sha256]) => found[file] && found[file] !== sha256).map(([file]) => file);
+  return unread.length
+    ? `WARN: ${unread.join(', ')}: not the text the kit read. The guard refuses its read, so screens are built without it until the kit read the new text. Say so in the report.`
+    : '';
+};
 // found: { file: fingerprint } for the one folder the skill map names. A followed file that is
 // missing means the skill map points at nothing: a problem. A file that is there with another
 // text is unread text: a warning, and that file is not followed.
@@ -247,7 +255,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pstackHere = pstackFound(join(dest, 'plugins', 'pstack'), pstackKnown);
   bad.push(...pstackProblems(pstackHere, pstackKnown));
   // The warning shows whether the rest of the check passes or fails.
-  const pstackNote = pstackWarning(pstackHere, pstackKnown);
+  const alsoHere = Object.fromEntries(Object.keys(pstackKnown.alsoRead || {})
+    .filter((file) => existsSync(join(dest, 'plugins', file)))
+    .map((file) => [file, fingerprint(readFileSync(join(dest, 'plugins', file), 'utf8'))]));
+  const pstackNote = [pstackWarning(pstackHere, pstackKnown), alsoReadWarning(alsoHere, pstackKnown)].filter(Boolean).join('\n');
   if (!/^playwright\s/m.test(output('agy mcp list'))) {
     bad.push('playwright: browser connection missing; run: agy mcp add playwright npx @playwright/mcp@latest');
   }

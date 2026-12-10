@@ -2,13 +2,14 @@
 // The shape of these events was taken from a live agy 1.5.27 session (see docs/STATUS.md).
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CORRECTION_REMINDER, GUARDED_TOOLS, beforeModel, beforeStop, beforeTool } from './antigravity/hooks/decide.mjs';
 import { loadRules, parseLessons } from './antigravity/hooks/lessons.mjs';
+import { changedSinceRead, fingerprint, followedFiles } from './antigravity/hooks/outside.mjs';
 import { isCode, runsLayoutCheck, runsSomething } from './antigravity/hooks/ran.mjs';
 import { builtWith, designDocFor, isScreen } from './antigravity/hooks/screens.mjs';
 import { shellWrite } from './antigravity/hooks/shell-write.mjs';
@@ -235,6 +236,13 @@ test('the finish gates speak once, and never against a stop by the founder', () 
   assert.deepEqual([second.state.screens, second.state.sentBack], [[], false]);
   // A new round of changes is asked about again.
   assert.ok(beforeStop(stop, { ...second.state, code: ['/proj/a.ts'], ran: false }).block);
+  // A change made after the session was sent back is a new round too: it does not finish unchecked.
+  const changedAgain = beforeTool(call('write_file', { Path: '/proj/b.ts' }), first.state, world()).state;
+  assert.ok(beforeStop(stop, changedAgain).block, 'code changed after the hold finished unchecked');
+  const screenAgain = beforeTool(call('write_file', { Path: '/proj/c.css' }), { ...first.state, design: true }, world()).state;
+  assert.deepEqual([screenAgain.screens.includes('/proj/c.css'), screenAgain.sentBack], [true, false]);
+  // Sent back, then run and looked at with no new change: the session may finish.
+  assert.equal(beforeStop(stop, { ...first.state, checked: true, looked: true }).block, undefined);
   // Another hook already sent the session back: the guard does not add a second round.
   assert.equal(beforeStop({ ...stop, continuationActive: true }, unchecked).block, undefined);
   // The founder pressed stop, a limit was hit or the run failed: nothing is answered, and the
@@ -242,6 +250,76 @@ test('the finish gates speak once, and never against a stop by the founder', () 
   for (const terminationReason of ['USER_CANCELED', 'ERROR', 'MAX_INVOCATIONS', 'MAX_FORCED_INVOCATIONS']) {
     const held = beforeStop({ ...stop, terminationReason }, unchecked);
     assert.deepEqual([held.block, held.state], [undefined, unchecked], terminationReason);
+  }
+});
+
+test('a command that only looks, waits or installs runs nothing, whatever words it holds', () => {
+  // Found by the second check: "Test-Path" holds the word test, "Start-Sleep" the word start.
+  const nothing = [
+    'Test-Path src/app.ts', 'Start-Sleep 3', 'Write-Host build done', 'Resolve-Path dist/build', 'Get-Item src/test.ts',
+    'npm i -D vitest', 'npm install', 'npm ci', 'npm i -D @playwright/test', 'npx playwright install', 'pnpm add -D eslint', 'yarn add jest',
+    'pip install pytest', 'composer require phpunit/phpunit', 'findstr /s build *.json', 'sed -n 1p src/build.ts',
+  ];
+  for (const command of nothing) assert.equal(runsSomething(command), false, command);
+  for (const command of ['npm test', 'npm run build', 'npx playwright test', 'node --test', 'npm install && npm test', 'npx vitest run']) assert.equal(runsSomething(command), true, command);
+  // Asking whether the layout check exists is not running it.
+  assert.equal(runsLayoutCheck('Test-Path e2e/support/layout-check.mjs'), false);
+  // Its path is quoted when a folder name holds a space: that run is a layout check.
+  assert.equal(runsLayoutCheck('node "C:/Users/Some One/proj/e2e/support/layout-check.mjs" http://localhost:3000'), true);
+  assert.equal(runsLayoutCheck('git commit -m "ran node \'e2e/support/layout-check.mjs\' x"'), false);
+});
+
+test('a followed file from outside whose text changed is not read as instructions', () => {
+  const config = mkdtempSync(join(tmpdir(), 'guard-outside-'));
+  try {
+    const pstackFile = join(config, 'plugins', 'pstack', 'skills', 'principle-fix-root-causes', 'SKILL.md');
+    const designFile = join(config, 'plugins', 'frontend-design', 'skills', 'frontend-design', 'SKILL.md');
+    const otherFile = join(config, 'plugins', 'pstack', 'skills', 'arena', 'SKILL.md');
+    for (const file of [pstackFile, designFile, otherFile]) {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, 'new text nobody here has read\r\n');
+    }
+    const followed = followedFiles({ files: { 'skills/principle-fix-root-causes/SKILL.md': fingerprint('the text the kit read\n') }, alsoRead: { 'frontend-design/skills/frontend-design/SKILL.md': fingerprint('new text nobody here has read\n') } });
+    const read = (file) => (existsSync(file) ? 'new text nobody here has read\r\n' : '');
+    // Another fingerprint: changed. The same text with other line ends: not changed.
+    assert.equal(changedSinceRead(pstackFile, config, followed, read), true);
+    assert.equal(changedSinceRead(pstackFile.toUpperCase(), config, followed, read), true);
+    assert.equal(changedSinceRead(designFile, config, followed, read), false);
+    // A file the kit does not follow, a file elsewhere and a file that is not there are not judged.
+    assert.equal(changedSinceRead(otherFile, config, followed, read), false);
+    assert.equal(changedSinceRead(join(config, 'skills', 'principle-fix-root-causes', 'SKILL.md'), config, followed, read), false);
+    assert.equal(changedSinceRead(join(config, 'plugins', 'pstack', 'skills', 'principle-laziness-protocol', 'SKILL.md'), config, followed, read), false);
+    // A folder named like a built-in word of the language is not on the list.
+    assert.equal(changedSinceRead(join(config, 'plugins', 'constructor'), config, followed, () => 'some text'), false);
+    // A path cannot step out of the plugins folder and back in to dodge the list.
+    assert.equal(changedSinceRead(join(config, 'plugins', 'x', '..', 'pstack', 'skills', 'principle-fix-root-causes', 'SKILL.md'), config, followed, read), true);
+    // The real list names real files, pstack's under their plugin folder.
+    const real = followedFiles(JSON.parse(readFileSync(join(kit, 'pstack-read.json'), 'utf8')));
+    assert.equal(Object.keys(real).length, 29);
+    assert.match(real['frontend-design/skills/frontend-design/skill.md'], /^[0-9a-f]{64}$/);
+    assert.ok(real['pstack/skills/principle-fix-root-causes/skill.md']);
+
+    // The read is refused, with what to do next, and it does not count as a read.
+    const changed = (file) => changedSinceRead(file, config, followed, read);
+    const refused = beforeTool(call('read_file', { Path: pstackFile }), {}, world([], [], { changed }));
+    assert.match(refused.deny, /^Guard: .*principle-fix-root-causes\/SKILL\.md is not the text the kit read/);
+    assert.match(refused.deny, /print it with the shell and read it as data/);
+    assert.equal(beforeTool(call('read_file', { Path: designFile }), {}, world([], [], { changed })).deny, undefined);
+    // A screen does not wait for a skill whose text changed: there is nothing to read then.
+    const waitsFor = (isChanged) => beforeTool(call('write_file', { Path: '/proj/src/a.css' }), { design: true }, world([], [], { findSkill: (name) => (name === 'frontend-design' ? designFile : ''), changed: isChanged })).deny;
+    assert.match(waitsFor(() => false), /frontend-design/);
+    assert.equal(waitsFor(() => true), undefined);
+
+    // The guard as Antigravity runs it, with the kit's real list: a changed pstack file is refused.
+    const run = (Path) => spawnSync(process.execPath, [guard], { input: JSON.stringify(call('read_file', { Path })), encoding: 'utf8', env: { ...process.env, AI_COMPANY_CONFIG_DIR: config } });
+    const live = run(pstackFile);
+    assert.equal(live.status, 0);
+    assert.equal(JSON.parse(live.stdout).decision, 'deny');
+    assert.match(JSON.parse(live.stdout).reason, /is not the text the kit read/);
+    // A file the kit does not follow is read as before: the guard prints nothing.
+    assert.equal(run(otherFile).stdout, '');
+  } finally {
+    rmSync(config, { recursive: true, force: true });
   }
 });
 

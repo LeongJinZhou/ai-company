@@ -47,6 +47,7 @@ export function builtWith(designDoc) {
 // What is still unread before this screen may change: a list of files, empty when the change may go on.
 // `world` is what the guard may look at: exists(path), read(path), skillFile (the design skill) and
 // findSkill(name), which answers '' for a skill this laptop does not have: there is nothing to read then.
+// Nor is there for a skill whose text changed since the kit read it (changed(path)): its read is refused.
 export function unreadBeforeScreen(file, state, world) {
   const unread = [];
   if (!state.design) unread.push(world.skillFile);
@@ -54,7 +55,7 @@ export function unreadBeforeScreen(file, state, world) {
   if (doc && !state.docs?.[slashes(doc).toLowerCase()]) unread.push(doc);
   for (const name of builtWith(doc ? world.read(doc) : '')) {
     const skill = state.skills?.[name] ? '' : world.findSkill(name);
-    if (skill && !isDesignSkill(skill)) unread.push(skill);
+    if (skill && !isDesignSkill(skill) && !world.changed?.(skill)) unread.push(skill);
   }
   return unread;
 }
@@ -69,9 +70,10 @@ export const screenGateMessage = (file, unread) =>
   unread.map((path) => `${slashes(path)} (${whatItIs(path)})`).join(' and ') +
   '. Then make the change again.';
 
-// Marks a screen as changed: the check and the look that came before no longer count.
+// Marks a screen as changed: the check and the look that came before no longer count, and a
+// change made after the session was sent back starts a new round.
 export function screenChanged(state, file) {
-  return { ...state, screens: [...new Set([...(state.screens || []), slashes(file)])], checked: false, looked: false };
+  return { ...state, screens: [...new Set([...(state.screens || []), slashes(file)])], checked: false, looked: false, sentBack: false };
 }
 
 // True when a session that changed screens may finish.
