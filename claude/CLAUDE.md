@@ -57,10 +57,9 @@ the other in the plan. Never ask what the project or the web can answer.
   undone.
 - Big work is cut into small parts. Each part is built, checked and saved
   (a local commit) before the next one starts.
-- The lead builds, alone. backend-dev and frontend-dev only for parts that
-  share no files, when that saves time.
-  Never a chain of planner, approver and builder for one feature.
-  At most 3 parallel sessions, each in a worktree.
+- Who builds: the engineering skill. A small order: the lead, alone.
+  Larger: Lauren Tan's playbook, her sub-agents included. At most 3
+  parallel sessions, each in a worktree.
 - A new project with a database or a login: architect reviews the data
   model in docs/SPEC.md once, before any code.
 - Read the plan's skill files before writing. Any screen: the design skill
@@ -100,9 +99,9 @@ something the founder should know: unfinished work, a risk, a cheaper way.
 
 ## Guards
 Hooks refuse what a rule did not stop: a file write
-through the shell; a screen change before the design skill and
-docs/DESIGN.md were read; finishing before what changed was run and, for a
-screen, layout-checked and looked at. Do what a refusal says. Never switch
+through the shell; a code change before the engineering skill, a screen
+change before the design skill and docs/DESIGN.md were read; finishing
+before what changed was run and, for a screen, layout-checked and looked at. Do what a refusal says. Never switch
 a guard off, weaken it or work around it.
 
 ## Push live: the full check, once
@@ -168,8 +167,8 @@ Tokens are the founder's money. Spend them on the product, not on process.
   goes to a haiku worker.
 - Send independent reads, edits and commands in one message.
 - A sub-agent starts cold and pays for its own context. Use one only for
-  the push-live check, for parallel parts of a big order, or to keep
-  bulk out of the lead's context.
+  the push-live check, for parallel parts of a big order, a playbook's
+  steps, or to keep bulk out of the lead's context.
 - A long session re-reads its whole history on every turn. When a task is
   done and docs/STATUS.md is updated, say: "Task done - start a new session
   for the next task."

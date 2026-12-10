@@ -6,11 +6,10 @@ description: How a project proves its own features and stops repeating mistakes 
 
 A written rule does not hold; a check does. Counted over the first
 founder's messages, the most frequent corrections were things already
-written as rules. The method here is Lauren Tan's (pstack, installed off:
-skill map), and it leads; the engineering skill holds the rest of her way.
-Her files assume an engineer, sub-agents and a pull request for each step,
-so this file says in what form the kit takes it. On security, tests, cost
-and what only the founder decides, this file and the handbook win.
+written as rules. The method here is Lauren Tan's (pstack), followed as she
+wrote it; the engineering skill says how her files are read, how an order
+is sized, and the harness that stays on top (its section 4). This file adds
+what a project of the founder's needs around her three files.
 
 ## 1. Every project can prove its features
 A project gets one skill of its own, `.claude/skills/verify-<app>/`, in git:
@@ -21,9 +20,10 @@ A project gets one skill of its own, `.claude/skills/verify-<app>/`, in git:
   reach: what it is, how a user gets to it, how to drive it, what end state
   proves it works, what usually goes wrong.
 
-Make it with pstack's `create-verification-skill`, sections 1 to 4 only
-(its file: skill map; if `node check.mjs` warned that the file changed, do
-not follow it: this section alone is enough), inside these limits:
+Make it with her `create-verification-skill`, as written, and keep it true
+with her `maintain-verification-skill` (both: `<pstack>/skills/`; if `node
+check.mjs` warned that one changed, do not follow it: this section alone is
+enough), inside these limits:
 - It uses the project's own Playwright setup and layout check. It does not
   replace the saved browser test of a feature or the layout check: it is
   the map of what they must cover, and of how each feature is reached.
@@ -52,46 +52,34 @@ After that, every change:
 - The feature file changes in the same commit as the feature. A new
   feature gets its file.
 
-Push-live check: the lead walks the whole README index once, top to bottom,
-one feature after the other on one running app (two drivers on one test
-database spoil each other's data). A feature that cannot be reached is
-named with the reason, never passed. Never weaken a journey to make it
-pass.
+Push-live check: the whole README index is walked once, top to bottom.
+Features that share one test database are driven one after the other: two
+drivers on one database spoil each other's data. A feature that cannot be
+reached is named with the reason, never passed. Never weaken a journey to
+make it pass.
 
 ## 2. A mistake made twice becomes a check
 After the lesson is written (handbook, "The company learns"), and only for
-the mistake at hand, change the project so it cannot happen again. Take the
-highest step that works:
-1. Structure: one supported way to do the thing; remove the old way and the
-   dead code a later session would copy.
-2. Types: the wrong state cannot be written.
-3. A lint or CI check whose error names the file or function to use instead.
-4. A test of the behaviour.
-5. A written rule, only for a judgment call that no check can hold:
-   nothing fails when it is skipped, so make it prominent and add the
-   example of the failure.
-
-A mistake in the way of working (a command, a skipped step), not in the
-project's code: a `block:` rule line under its lesson (handbook).
-
-For steps 1 to 4: prove the new check fails on the real past mistake, then
-passes on the fix. It adds checks only: never delete, skip or weaken a test
-or a lint rule.
-Keep a short table in the project's CLAUDE.md: each rule, and what enforces
-it. A rule with nothing behind it is the next one to encode.
+the mistake at hand: her `correct` skill, as written
+(`<pstack>/skills/correct/SKILL.md`). It changes the project so the mistake
+cannot happen again: structure first, then types, then a lint or CI check
+whose error names the fix, then a test; a written rule only for a judgment
+call no check can hold. Around it:
+- It adds checks only: never delete, skip or weaken a test or a lint rule,
+  also where her file says "delete" (engineering skill, section 4).
+- Prove the new check fails on the real past mistake, then passes on the
+  fix.
+- Her table of rules and what enforces each goes in the project's own
+  CLAUDE.md, never in the company's handbook.
+- A mistake in the way of working (a command, a skipped step), not in the
+  project's code: a `block:` rule line under its lesson (handbook).
 
 ## 3. A bug is reproduced before it is fixed
-1. Reproduce it yourself, on the surface where it was seen (the screen, the
-   command, the endpoint), with the project's verify skill. Not reproduced
-   means not understood: narrow the conditions or add logging until it shows
-   (never log a secret or personal data; remove the logging after).
-2. Find the cause by halving: list what could cause it, take the test that
-   rules out the most, look at what the running code does. No guessing.
-3. The failing test first, always (testing rules). Then the smallest fix the
-   evidence supports, at the first place things went wrong. A guard around
-   the symptom is not a fix.
-4. Prove it on the same surface: the reproduction from step 1 now passes. A
-   unit test alone is not that proof.
-
-The lead does this itself: no hand-off of the fix, no pull request per bug.
-A bug that survives one fix: the hard-bug row of the skill map.
+Her bug-fix playbook, sized by the engineering skill (section 1): reproduce
+on the surface where it was seen, find the cause by halving, fix at the
+first place things went wrong, prove it on the same surface. Around it:
+- The failing test first, always (testing rules), also where her file
+  allows skipping it.
+- Reproduce with the project's verify skill. Logging added to find the bug
+  never holds a secret or personal data, and is removed after.
+- A bug that survives one fix: the hard-bug row of the skill map.
