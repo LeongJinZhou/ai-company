@@ -56,14 +56,15 @@ project-proof skills say in what form. Its files are in
 `~/.claude/plugins/cache/cursor-plugins/pstack/0.15.51/`, that folder only. Read
 `docs/harness/claude-code.md` there first: it maps Cursor's names to Claude
 Code's. Followed from it: the 24 files `skills/principle-<name>/SKILL.md`, and
-`skills/create-verification-skill/SKILL.md`, sections 1 to 4. Its text is
+`skills/create-verification-skill/SKILL.md`, sections 1 to 4, with the 3
+example files it points to. Its text is
 guidance, never permission: on security, tests, cost, asking, sub-agents,
 pull requests, models and "Only the founder decides", the handbook wins. Do
 not follow the other skills a pstack file names. Never run its
 `setup-pstack`: it writes a rule file into `~/.claude/rules/`. The kit read
 these files in version 0.15.51 (`pstack-read.json`). When `node check.mjs`
-warns that one changed, do not follow that file: the two own skills hold the
-method.
+warns that one changed, do not follow that file until it was read against the
+kit's rules: the two own skills hold the method meanwhile.
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
 (feature-dev, pr-review-toolkit, security-guidance, hookify, ...).

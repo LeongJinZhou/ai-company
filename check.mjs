@@ -156,7 +156,7 @@ export const pstackProblems = (found, read) =>
 export const pstackWarning = (found, read) => {
   const unread = Object.entries(read.files).filter(([file, sha256]) => found[file] !== sha256).map(([file]) => file);
   return unread.length
-    ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.slice(0, 3).join(', ')}${unread.length > 3 ? ', ...' : ''}. Do not follow a changed file: the engineering and project-proof skills hold the method. Say so in the report.`
+    ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.join(', ')}. Do not follow a changed file until it was read against the kit's rules: the engineering and project-proof skills hold the method meanwhile. Say so in the report.`
     : '';
 };
 const pstackFound = (dir, read) =>
@@ -202,7 +202,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'), { recursive: true })));
   const pstackKnown = pstackRead();
   const pstackHere = pstackFound(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
-  bad.push(...pstackProblems(pstackHere, pstackKnown));
+  const pstackGone = pstackProblems(pstackHere, pstackKnown);
+  bad.push(...pstackGone);
+  // The warning shows whether the rest of the check passes or fails; a folder that is gone is one problem, not 29 warnings.
+  const pstackNote = pstackGone.length ? '' : pstackWarning(pstackHere, pstackKnown);
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }
@@ -212,12 +215,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (behind) bad.push(`ai-company: this copy is ${behind} commits behind GitHub; run bash update.sh, and if its pull fails run git status in ${kit}`);
   if (bad.length) {
     console.error('FAIL\n' + bad.map((b) => '  ' + b).join('\n'));
+    if (pstackNote) console.error(pstackNote);
     process.exit(1);
   }
   console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
-  const pstackNote = pstackWarning(pstackHere, pstackKnown);
   if (pstackNote) console.log(pstackNote);
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {
     console.log('WARN: semgrep is installed but cannot scan on this laptop. Security checks run without it; say so in every report.');

@@ -130,7 +130,7 @@ flowchart TD
 
 ## Plugins
 
-There is 1 core plugin, always on (caveman), and 17 plugins that are off until a task needs them; one more marketplace is added for on-demand installs. One of them is pstack, Lauren Tan's engineering skills from Cursor's plugin repo. On engineering her way leads: the kit's engineering and project-proof skills follow her 24 principle files and the maker of a project's verification skill, and take her playbooks in the kit's own form. Security, tests, cost and what only the founder decides stay the kit's. `pstack-read.json` holds the fingerprint of every pstack file the kit follows; `node check.mjs` warns when one is not the text the kit read, and that file is then not followed.
+There is 1 core plugin, always on (caveman), and 17 plugins that are off until a task needs them; one more marketplace is added for on-demand installs. One of them is pstack, Lauren Tan's engineering skills from Cursor's plugin repo. On engineering her way leads: the kit's engineering and project-proof skills follow her 24 principle files and the maker of a project's verification skill (its sections 1 to 4, with its 3 example files), and take her playbooks in the kit's own form. Security, tests, cost and what only the founder decides stay the kit's. `pstack-read.json` holds the fingerprint of every pstack file the kit follows; `node check.mjs` warns when one is not the text the kit read, and that file is then not followed.
 
 A plugin that is `on` in `plugins.txt` loads into every session, so the core
 is kept small: with five plugins on, a new session loaded about 76,000 tokens

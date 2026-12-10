@@ -9,7 +9,7 @@ founder's messages, the most frequent corrections were things already
 written as rules. The method here is Lauren Tan's (pstack, installed off:
 skill map), and it leads; the engineering skill holds the rest of her way.
 Her files assume an engineer, sub-agents and a pull request for each step,
-so this file says in what form the kit takes it. On safety, tests, cost
+so this file says in what form the kit takes it. On security, tests, cost
 and what only the founder decides, this file and the handbook win.
 
 ## 1. Every project can prove its features
@@ -37,10 +37,10 @@ not follow it: this section alone is enough), inside these limits:
 - The new skill holds only how to start, drive and prove this app. No rule
   on models, sub-agents, asking, commits or pull requests goes into it: a
   later session loads it without this file. Read it once more for that.
-- Its `description` says: use before and after any change of this app. Its
-  first line says: "How to use this map: the kit's project-proof skill,
-  section 1." Those two lines bring a later session to it, and to the rules
-  below.
+- Its `description` says: use before and after any change of this app. The
+  first line of its text, after the frontmatter, says: "How to use this
+  map: the kit's project-proof skill, section 1." Those two lines bring a
+  later session to it, and to the rules below.
 
 When: an adopted project, at once; a new project, when its first feature
 runs (new-project skill).
