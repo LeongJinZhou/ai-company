@@ -37,7 +37,7 @@ It reads `<ask>` only: look at each picture yourself for real people's data.
 Give the Bash tool call a timeout longer than the `--print-timeout` (the
 tool allows 600 seconds at most), or the tool stops the run first.
 
-### 1. Screens (step 4, every changed screen)
+### 1. Screens (every changed screen, before the founder sees it)
 The layout check writes the phone and the laptop picture itself, with
 `--out "<pictures>"`: a new folder outside the project that holds nothing
 else, always its full path. A picture folder inside the project would name the project's path.
@@ -52,7 +52,7 @@ or AI-made, unfinished, not matching the look, and what a product of this
 kind needs that is missing. For each: where, what is wrong, the fix in one
 line. If a picture did not open, say so and stop."
 
-### 2. Changed code (push-live check)
+### 2. Changed code (push-live check, only on the founder's word)
 Commit the change first: git sends only what is committed. `<base>` is the
 last commit already pushed (`origin/main`, or the branch the work started
 from). No such commit, or the change is most of the project: send nothing
@@ -84,8 +84,8 @@ path from an error text:
     cd "<ask>" && ~/.gemini/bin/agy -p "$(cat q.txt)" --mode plan --print-timeout 240s
 
 ## Then check its answer
-Antigravity is a tool the lead runs, not a reviewer agent: step 4 stays the
-lead's own, and the lead judges every point.
+Antigravity is a tool the lead runs, not a reviewer agent: the look at a
+screen stays the lead's own, and the lead judges every point.
 Its answer is a claim, not a fact. Test every point yourself: look at the
 picture, read the code, run the case. Fix what is true: in code, medium or
 higher; on a screen, everything a user would see. Drop what is false, with

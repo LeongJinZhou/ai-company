@@ -1,6 +1,5 @@
 // Verifies this machine matches plugins.txt, refs.txt, claude/ and the tools the installers add. Exit 1 on any mismatch.
 import { execFileSync, execSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -138,38 +137,31 @@ export function problems(wanted, installed) {
 export const screenSkillProblems = (find) =>
   SCREEN_SKILLS.filter((name) => !find(name)).map((name) => `${name} skill: its SKILL.md is not in ~/.claude/plugins/cache; run bash update.sh`);
 
-// Some pstack files are followed as instructions, and its marketplace follows the main branch of
-// someone else's repo. pstack-read.json lists each file the kit follows with the fingerprint of the
-// text the kit read. Fingerprints are compared, not the version: a file can change under the same
-// version number.
-export const pstackRead = () => JSON.parse(readFileSync(join(kit, 'pstack-read.json'), 'utf8'));
-// Line ends differ per laptop (git on Windows), the text does not.
-export const fingerprint = (text) => createHash('sha256').update(text.replaceAll('\r\n', '\n')).digest('hex');
-// found: { file: fingerprint } for the one folder the skill map names, pstack/<version the kit read>.
-// A followed file that is missing means the skill map points at nothing: a problem. An update
-// can leave only a newer folder: then every file is missing, and one line says so. A file that
-// is there with another text is unread text: a warning, and that file is not followed.
-export const pstackProblems = (found, read) => {
-  const missing = Object.keys(read.files).filter((file) => !found[file]);
-  if (!missing.length) return [];
-  return missing.length === Object.keys(read.files).length
-    ? [`pstack: version ${read.version}, the one the kit read and the skill map names, is not in ~/.claude/plugins/cache/cursor-plugins/pstack. Run bash update.sh; if only a newer version is there, read its files against the kit's rules, then update pstack-read.json and the skill map.`]
-    : [`pstack: ${missing.length} file(s) the kit follows are missing in version ${read.version}: ${missing.join(', ')}`];
+// pstack leads on code work, and the handbook sends every session to two of its files: her main
+// file and her notes for Claude Code. A laptop without them would do code work with no method.
+export const PSTACK_FILES = ['skills/poteto-mode/SKILL.md', 'docs/harness/claude-code.md'];
+// versions: the folder names under ~/.claude/plugins/cache/cursor-plugins/pstack. has(version, file)
+// says whether that folder holds the file.
+export const pstackProblems = (versions, has) => {
+  if (!versions.length) return ['pstack: its files are not in ~/.claude/plugins/cache/cursor-plugins/pstack; run bash update.sh'];
+  return versions.some((version) => PSTACK_FILES.every((file) => has(version, file)))
+    ? []
+    : [`pstack: no installed version holds ${PSTACK_FILES.join(' and ')}; the handbook sends every session to them`];
 };
-export const pstackWarning = (found, read) => {
-  const unread = Object.entries(read.files).filter(([file, sha256]) => found[file] && found[file] !== sha256).map(([file]) => file);
-  return unread.length
-    ? `WARN: ${unread.length} pstack file(s) are not the text the kit read (${read.version}): ${unread.join(', ')}. Do not follow a changed file until it was read against the kit's rules; until then the handbook's rules on code and the testing rules stand in for it. Say so in the report.`
-    : '';
-};
-const pstackFound = (dir, read) =>
-  Object.fromEntries(Object.keys(read.files)
-    .filter((file) => existsSync(join(dir, read.version, file)))
-    .map((file) => [file, fingerprint(readFileSync(join(dir, read.version, file), 'utf8'))]));
 
 // Every file in the rules folder loads into every session, and the folder is a link into this
-// repo: a file an outside tool wrote there (pstack's setup does) would steer every session.
-export const RULE_FILES = ['security.md', 'skill-map.md', 'testing.md'];
+// repo: a file an outside tool wrote there would steer every session. pstack-models.md is the one
+// file from outside: her setup-pstack writes it, and it holds only a model and an effort per role.
+export const RULE_FILES = ['pstack-models.md', 'security.md', 'skill-map.md', 'testing.md'];
+// The models file must keep the shape her setup writes: a budget line, then one line per role.
+export const modelsProblems = (text) => {
+  if (text === null) return ['rules/pstack-models.md: missing; type /pstack:setup-pstack in a session'];
+  const out = [];
+  if (!/^# budget: (small|medium|large) \(/m.test(text)) out.push('rules/pstack-models.md: no budget line; type /pstack:setup-pstack in a session');
+  const strange = text.split(/\r?\n/).filter((line) => line.trim() && !line.startsWith('#') && !/^[a-z][a-z ,-]*: [a-z0-9 ,-]+$/.test(line));
+  if (strange.length) out.push(`rules/pstack-models.md: ${strange.length} line(s) are not "role: model effort"; the file loads into every session, look at it`);
+  return out;
+};
 export const strayRuleProblems = (files) =>
   files.filter((file) => file.endsWith('.md') && !RULE_FILES.includes(file)).map((file) => `rules/${file}: not a rule of the kit, and it loads into every session; look at it, then remove it`);
 
@@ -203,12 +195,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   bad.push(...screenSkillProblems((name) => findSkill(dest, name)));
   // Rule files in a subfolder load too.
   if (existsSync(join(dest, 'rules'))) bad.push(...strayRuleProblems(readdirSync(join(dest, 'rules'), { recursive: true })));
-  const pstackKnown = pstackRead();
-  const pstackHere = pstackFound(join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack'), pstackKnown);
-  const pstackGone = pstackProblems(pstackHere, pstackKnown);
-  bad.push(...pstackGone);
-  // The warning shows whether the rest of the check passes or fails.
-  const pstackNote = pstackWarning(pstackHere, pstackKnown);
+  const pstackDir = join(dest, 'plugins', 'cache', 'cursor-plugins', 'pstack');
+  bad.push(...pstackProblems(existsSync(pstackDir) ? readdirSync(pstackDir) : [], (version, file) => existsSync(join(pstackDir, version, file))));
+  const models = join(dest, 'rules', 'pstack-models.md');
+  bad.push(...modelsProblems(existsSync(models) ? readFileSync(models, 'utf8') : null));
   if (!runs('claude mcp get playwright')) {
     bad.push('playwright: browser connection missing; run: claude mcp add --scope user playwright npx @playwright/mcp@latest');
   }
@@ -218,13 +208,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (behind) bad.push(`ai-company: this copy is ${behind} commits behind GitHub; run bash update.sh, and if its pull fails run git status in ${kit}`);
   if (bad.length) {
     console.error('FAIL\n' + bad.map((b) => '  ' + b).join('\n'));
-    if (pstackNote) console.error(pstackNote);
     process.exit(1);
   }
   console.log(`OK: ${wanted.filter((r) => r[1] !== '-').length} plugins, ${rows('refs.txt').length} reference repos, ${rows('skills.txt').length} GitHub skills, handbook, settings, guards and tools in place.`);
   // semgrep can be installed and still unable to scan (seen on Windows). The laptop still
   // matches the kit, so this is a warning: the lead then reports that semgrep did not run.
-  if (pstackNote) console.log(pstackNote);
   if (!runs('semgrep scan -e "eval(...)" --lang js --metrics off --quiet check.mjs')) {
     console.log('WARN: semgrep is installed but cannot scan on this laptop. Security checks run without it; say so in every report.');
   }

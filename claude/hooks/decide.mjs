@@ -2,7 +2,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeGateMessage, readsEngineering, unreadBeforeCode } from './engineering.mjs';
 import { lessonKey, loadRules, matching } from './lessons.mjs';
 import { codeChanged, codeWasRun, isCode, opensBrowser, runsLayoutCheck, runsSomething, unrunMessage } from './ran.mjs';
 import { finishGateMessage, isDesignDoc, isDesignSkill, isPicture, isScreen, screenChanged, screenGateMessage, screensVerified, skillName, slashes, unreadBeforeScreen } from './screens.mjs';
@@ -15,8 +14,9 @@ const EDITORS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const HAND_BACK = 'SubagentHandback';
 
 export const CORRECTION_REMINDER =
-  'Guard: if this message corrects your work or repeats an earlier request, write the lesson down before anything else ' +
-  '(lessons skill; a correction of how a screen looks also goes in the project\'s docs/DESIGN.md), then go on.';
+  'Guard: if this message corrects the same kind of mistake a second time, make it a check before anything else ' +
+  '(pstack\'s correct skill: structure, types, lint or a test; a written rule last). A correction of how a screen looks ' +
+  'goes in the project\'s docs/DESIGN.md first. Then go on.';
 
 // Shows each matching "when:" lesson once per session.
 function remind(rules, state) {
@@ -63,22 +63,18 @@ export function beforeTool(input, state, world) {
     const known = isDesignDoc(file) ? { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } : state;
     const changed = isCode(file) ? codeChanged(known, file) : known;
     // One refusal names everything still unread, so a screen is sent back once, not twice.
-    const skill = unreadBeforeCode(file, state, world);
     const unread = isScreen(file) ? unreadBeforeScreen(file, state, world) : [];
-    const waits = [skill ? codeGateMessage(file, skill) : '', unread.length ? screenGateMessage(file, unread) : ''].filter(Boolean);
-    if (waits.length) return { deny: waits.join('\n') };
+    if (unread.length) return { deny: screenGateMessage(file, unread) };
     return remind(hits, isScreen(file) ? screenChanged(changed, file) : changed);
   }
   if (tool === 'Read') {
     const file = args.file_path || '';
-    if (readsEngineering(tool, args, world)) return { state: { ...state, engineering: true } };
     if (isDesignSkill(file)) return { state: { ...state, design: true } };
     if (isDesignDoc(file)) return { state: { ...state, docs: { ...state.docs, [slashes(file).toLowerCase()]: true } } };
     if (isPicture(file)) return { state: { ...state, looked: true } };
     return { state: skillName(file) ? skillRead(state, skillName(file)) : state };
   }
   if (tool === 'Skill') {
-    if (readsEngineering(tool, args, world)) return { state: { ...state, engineering: true } };
     // A plugin's skill is called <plugin>:<skill>; either half may be the folder the guard asks for.
     const loaded = String(args.skill || '');
     return { state: loaded === 'design' ? { ...state, design: true } : skillRead(state, ...loaded.split(':')) };

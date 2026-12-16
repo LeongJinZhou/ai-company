@@ -1,19 +1,12 @@
-# Testing rules (every task)
+# Testing rules
 
-Tests grow with the product. Never delete, skip or weaken a test to make it
-pass.
+How tests are written, run and removed while code is built is pstack's: her
+tdd skill, her playbooks and her principles. The company adds two things.
 
-## Prototype (the default)
-- Every function with real logic gets a unit test: the normal case, the
-  edges, the errors. For a bug: the failing test first, then the fix.
-- Every feature is run through the real product before it is shown. With
-  screens: clicked through in a real browser. Without screens: driven
-  through its real entry point.
-- Each finished feature leaves one saved browser test (Playwright) of its
-  main path, so a later change cannot quietly break it.
-- Lint and typecheck pass where the project has them.
-- During an order, run only the tests of the files the change touched. The
-  full suite runs once, in the push-live check before a merge.
+## A test is never weakened to get green
+Never delete, skip or weaken a test to make it pass. A test her files say to
+remove (it tests a deleted API, or how the code is built and not what it
+does) may go: name it and the reason in the report.
 
 ## Before real users or real data
 All three levels, on a clean run, with CI on GitHub green:

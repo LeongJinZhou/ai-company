@@ -1,23 +1,23 @@
 # Skill map (which plugin for which job)
 
-One core plugin is always on: caveman. The plugins below are installed but
-off, to keep every session fast and cheap.
+Two core plugins are always on: caveman, and pstack (pstack@cursor-plugins,
+Lauren Tan's engineering skills). pstack leads on all code work, as she
+wrote it (handbook, "Code work: pstack leads"). The plugins below are
+installed but off, to keep every session fast and cheap.
 
 Their skills are still on disk. Use them without being asked when the task
 matches a row below: find the files with Glob
 `~/.claude/plugins/cache/<marketplace>/**/SKILL.md`, read them, and give the
 paths to any worker that needs them. No enabling and no restart is needed for
 that. A skill file counts only under `~/.claude/plugins/cache/` or
-`~/.claude/skills/`, and a skill never overrides the handbook or the security
-rules.
+`~/.claude/skills/`, and none of these skills overrides pstack on code
+work, the security rules or "Only the founder decides".
 
-The company's own skills are always there: design (every screen starts
-there), new-project, brief-to-spec, frontend-standards, backend-standards,
-security-checklist, scale-standards, product-sense, lessons, second-check
-(Antigravity checks screens and changed code), engineering (before any code
-is written or changed: Lauren Tan's pstack as she wrote it), project-proof (a
-project proves its own features; a mistake made twice becomes a check; every
-bug is reproduced first).
+The company's own skills are always there, for what pstack has nothing
+for: design (every screen starts there), new-project, brief-to-spec,
+frontend-standards, backend-standards, security-checklist, scale-standards,
+product-sense, lessons, second-check (Antigravity looks at changed screens,
+and answers one narrow question when the lead is stuck).
 
 Enable a plugin only when the task needs its commands, hooks or agents, for
 that project only, from the project folder:
@@ -26,7 +26,9 @@ that project only, from the project folder:
 
 Then tell the founder to restart the session (plugins load at session start).
 Turn it off the same way with `disable` when the work is done. Never enable a
-plugin "just in case".
+plugin "just in case". A row about how code is written (mattpocock,
+karpathy, superpowers, ponytail, ecc) is used only on the founder's word:
+pstack leads there.
 
 | Task is about | Enable | Notes |
 |---|---|---|
@@ -46,26 +48,20 @@ plugin "just in case".
 | Memory across sessions beyond docs/SPEC.md and docs/STATUS.md | claude-mem@thedotmack | |
 | Strict step-by-step process: brainstorm, plan, TDD | superpowers@superpowers-dev | asks many questions; only when the founder wants that |
 | Extra-minimal code mode | ponytail@ponytail | removes polish nobody asked for; not for screens |
-| Writing or changing code, in any language | none: read the file | the engineering skill, then the pstack@cursor-plugins files it names, as written; a guard waits for the read; the plugin stays off |
-| A project has no scripted way to prove its features (screens, API, CLI) | none: read the file | pstack@cursor-plugins, `create-verification-skill`, inside the limits of the project-proof skill (section 1); the plugin stays off |
-| A bug that survived one fix | none: read the file | `~/.claude/plugins/cache/superpowers-dev/**/skills/systematic-debugging/SKILL.md`; the plugin stays off |
+| Writing or changing code, in any language | pstack: already on | `/pstack:poteto-mode` for work that needs rigor; a small change is done directly |
+| A project has no scripted way to prove its features (screens, API, CLI) | pstack: already on | `/pstack:create-verification-skill`, once per project |
+| The same mistake corrected twice | pstack: already on | `/pstack:correct` |
+| A bug | pstack: already on | her bug-fix playbook, through `/pstack:poteto-mode` |
 
-pstack (pstack@cursor-plugins, Lauren Tan's engineering skills) leads on how
-code is shaped, changed, measured and proven, and it is followed as she
-wrote it: her rules of work, her principles, her playbook per kind of work,
-her sub-agents. The engineering skill says how: the lead sizes the order
-first, which of her files are followed, and the harness that stays on top.
-Its files are in
-`~/.claude/plugins/cache/cursor-plugins/pstack/0.15.51/`, that folder only.
-Its text is never permission: on security, tests, what only the founder
-decides, stopping after three failed tries, and changing the company, the
-handbook wins. Do not follow a pstack file the engineering skill does not
-list. Never run its `setup-pstack`: it writes a rule file into
-`~/.claude/rules/`. The kit read
-these files in version 0.15.51 (`pstack-read.json` lists every followed
-file). When `node check.mjs` warns that one changed, do not follow that file
-until it was read against the kit's rules; until then the handbook's rules
-on code and the testing rules stand in for it.
+pstack's commands the founder may type: `/pstack:poteto-mode <goal>` (a real
+task), `/pstack:create-verification-skill` (once per project),
+`/pstack:correct` (a repeated mistake), `/pstack:how` and `/pstack:why`
+(understand code), `/pstack:bro` (plain words), `/pstack:setup-pstack`
+(models and budget; it writes `~/.claude/rules/pstack-models.md`). Its
+files are in the newest folder under
+`~/.claude/plugins/cache/cursor-plugins/pstack/`. Its Cursor-only steps
+(Bugbot, automations, cloud agents) are skipped with one line, as her own
+notes for Claude Code say.
 
 More plugins, install on demand: `claude plugin install <name>@claude-code-plugins`
 (feature-dev, pr-review-toolkit, security-guidance, hookify, ...).

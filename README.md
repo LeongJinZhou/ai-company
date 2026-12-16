@@ -3,7 +3,7 @@
 [![ci](https://github.com/LeongJinZhou/ai-company/actions/workflows/ci.yml/badge.svg)](https://github.com/LeongJinZhou/ai-company/actions/workflows/ci.yml)
 
 An AI assistant for Claude Code, built like a small software company. You are the founder.
-You give a topic and a few rough points. It studies the product, shows you one short plan, and after your yes it builds, checks its own work and shows you the result.
+You give a topic and a few rough points. Code work follows Lauren Tan's pstack, as she wrote it. The company adds only what she has nothing for: the study of a new product, the look of screens, security reviews, releases, and the short list of things only you decide.
 
 ## Who it is for
 
@@ -13,10 +13,11 @@ One person who builds software products with Claude Code and wants results to lo
 
 ```mermaid
 flowchart TD
-    F["Founder<br>a topic and a few rough points,<br>then only looks"] --> L["Lead: the main session<br>studies, decides, builds,<br>checks and shows"]
-    L --> S["Skills, picked per task<br>a design skill for every screen,<br>frontend, backend and security standards"]
-    L --> W["13 staff agents<br>independent reviewers for code, security<br>and screens; builders for independent parts"]
-    R["Always on<br>security and testing rules"] -.-> L
+    F["Founder<br>a topic and a few rough points,<br>then only looks"] --> L["Lead: the main session"]
+    L --> K["pstack, always on<br>how code is planned, written,<br>reviewed, proven and shipped"]
+    L --> S["Company skills, for what pstack lacks<br>product study, a design skill for every screen,<br>security standards"]
+    L --> W["6 staff agents<br>reviewers for security and screens,<br>release and live-site staff"]
+    R["Always on<br>security rules"] -.-> L
     R -.-> W
     D["Only the founder decides<br>deploy, delete, publish, pay, secrets,<br>switching a guard off"] -.-> L
     G["Guards (hooks), always on<br>refuse a shell file write, a screen change<br>before the design skill, an unrun finish"] -.-> L
@@ -27,40 +28,38 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Order: a topic and rough points"] --> B["1. Study<br>read and run the project, or find out<br>what a good product of this kind has"]
-    B --> S{"Small order?<br>a fix or one clear tweak"}
-    S -- yes --> D
-    S -- no --> C["2. Decide<br>one plan, 15 lines at most: build, look,<br>data and security, left out, skills"]
-    C -- "shown, then built at once" --> D["3. Build<br>in small parts, with the plan's skills: design for every screen,<br>clean code, security from the first line"]
-    C -. "holds a thing only the founder decides" .-> Y{"Founder says yes?"}
-    Y -- yes --> D
-    D --> E["4. Check<br>fast, by the lead alone: tools, the tests of<br>the changed files and a real browser"]
-    E -- "something is off" --> D
-    E -- good --> G["5. Show<br>screenshot or URL, what was decided<br>and assumed, what is not done"]
-    G --> L["Push live, before a merge:<br>every test, then independent reviewers<br>on all that changed since the last one"]
-    L --> H["Commit, push, merge: the lead,<br>on green CI and the checked commit"]
-    G --> P["Production, on the founder's word:<br>full sweep of the whole product<br>before real users or real data"]
+    A["Order: a topic and rough points,<br>or a pstack command"] --> N{"New product or<br>large feature?"}
+    N -- yes --> B["Study the product<br>product-sense and brief-to-spec:<br>docs/SPEC.md and one short plan"]
+    N -- no --> S
+    B --> S{"Small, clear change?"}
+    S -- yes --> D["Done directly,<br>by her principles"]
+    S -- no --> P["pstack: poteto-mode<br>her playbook, her sub-agents,<br>her review and her proof"]
+    P --> R["Push live: what her review does not cover<br>gitleaks, ux-reviewer, security-reviewer,<br>security-researcher"]
+    D --> R
+    R -. "holds a thing only the founder decides" .-> Y{"Founder says yes?"}
+    R --> H["Commit, push, pull request, merge:<br>as pstack says"]
+    H --> X["Production, on the founder's word:<br>full sweep of the whole product<br>before real users or real data"]
 ```
 
-The lead also thinks like a business partner. For a new product or a large feature it works out who it is for, what already exists, the simpler way and what it costs to run, and the plan says why the product is worth building and gives plain advice when it would build less or something different. What the company learns across projects goes into one short skill, lessons, read when a project starts. It has two files in `claude/skills/lessons/`. `kit.md` holds the lessons that come with the kit: it is in this repo, every laptop has the same one, and `bash update.sh` brings new lessons. `SKILL.md` is yours: `update.sh` creates it once, the company adds your own lessons there, and git ignores it, so your notes never leave your laptop. It lives inside your clone of this repo: keep a copy before you delete or re-clone that folder.
+Code work is pstack's: the founder types `/go` and rough words in any language, or `/pstack:poteto-mode` and a goal, or gives a plain order; a small, clear change is done directly and anything else follows her main file. The company does not retell her method, wrap it or add a second plan or a second code review. Before code, for a new product or a large feature, the lead works out who it is for, what already exists, the simpler way and what it costs to run, and writes `docs/SPEC.md`. What the company learns across projects goes into one short skill, lessons, read when a project starts. It has two files in `claude/skills/lessons/`. `kit.md` holds the lessons that come with the kit: it is in this repo, every laptop has the same one, and `bash update.sh` brings new lessons. `SKILL.md` is yours: `update.sh` creates it once, the company adds your own lessons there, and git ignores it, so your notes never leave your laptop. It lives inside your clone of this repo: keep a copy before you delete or re-clone that folder.
 
-There are three checks. Building (steps 1 to 5) is the default and is fast: the lead alone runs lint, typecheck, gitleaks, the tests of the files the change touched and a real browser; this check starts no reviewers, no sub-agents and no pull request (a larger order's own sub-agents and review panels belong to its building, by Lauren Tan's playbook). Push live, before a merge or on the founder's word "push live", is the full check of all that changed since the last one: every test, then a code-reviewer, and a reviewer of their own for new screens and risky changes; the builder never has the last word. Production is the full sweep of the whole product, run once on the founder's word "production" before real users or real data: every test level, semgrep, the full security checklist, every dependency, every screen and endpoint.
+The company adds two checks to hers. Push live: where her playbook reviews a change, the company adds gitleaks, a ux-reviewer for new screens, a security-reviewer for risky changes (login, permissions, database queries, payment, upload, personal data) and a security-researcher for a new dependency; her own code review is not repeated. Production is the full sweep of the whole product, run once on the founder's word "production" before real users or real data: every test level, semgrep, the full security checklist, every dependency and every screen.
 
-The founder is not interviewed: no rounds of questions. The lead fills the gaps itself from the order, the project and what a good product of that kind has, and puts every choice in the plan. It then builds at once: the founder looks, and changes a line when one is wrong. The lead decides in the founder's place, commit, push and merge included. The founder is asked first only for outward or irreversible actions: deploying to production, deleting data or a repo, a force push, making a repo public, a push to a repo that is public or someone else's, messages to real people, a paid service, secrets, and switching off or weakening a guard, a test or a security rule. Changing the company itself also needs the founder's yes.
+The founder is not interviewed: no rounds of questions. Commit, push, pull request and merge on the founder's own private repo go as pstack says. The founder is asked first only for outward or irreversible actions, inside every pstack skill too: deploying to production, deleting data or a repo, a force push, making a repo public, a push to a repo that is public or someone else's, messages to real people, a paid service, secrets, and switching off or weakening a guard or a security rule. Changing the company itself also needs the founder's yes.
 
-Guards make the rules hold. A rule in a handbook can be skipped; a guard is a small script (`claude/hooks/`) that Claude Code runs before a tool call and before a session finishes, and it refuses. Five are on: a file write through the shell is refused (it is not shown as a diff, and it walks past the lock on `.env`); a code file cannot change before the session, and each sub-agent, has read the engineering skill; a screen file cannot change before the session has read the design skill and the project's `docs/DESIGN.md`, and the skills the screen is built with (Anthropic's frontend-design for every screen, taste-skill too for a public page); a session that changed a screen cannot finish before the layout check ran and it looked at a picture of the result; a session that changed code cannot finish before it ran something after the last change. The last two speak once per round of changes, so a session that cannot run the product says so and goes on. The guards catch slips, not someone who hides a write on purpose: a guard that breaks lets the work go on, so the security rules and the `.env` lock stay the real protection.
+Guards make the rules hold. A rule in a handbook can be skipped; a guard is a small script (`claude/hooks/`) that Claude Code runs before a tool call and before a session finishes, and it refuses. Four are on: a file write through the shell is refused (it is not shown as a diff, and it walks past the lock on `.env`); a screen file cannot change before the session has read the design skill and the project's `docs/DESIGN.md`, and the skills the screen is built with (Anthropic's frontend-design for every screen, taste-skill too for a public page); a session that changed a screen cannot finish before the layout check ran and it looked at a picture of the result; a session that changed code cannot finish before it ran something after the last change. The last two speak once per round of changes, so a session that cannot run the product says so and goes on. The guards catch slips, not someone who hides a write on purpose: a guard that breaks lets the work go on, so the security rules and the `.env` lock stay the real protection.
 
-The company learns without being asked twice. Every message of the founder carries one line: a correction is written down as a lesson before the fix, and a correction of a screen's look also goes into that project's `docs/DESIGN.md`. A lesson can carry a rule line under it: `when: run <pattern>` or `when: edit <pattern>` shows the lesson at the moment a matching command runs or a matching file changes, once per session; `block:` in place of `when:` refuses, every time. A second correction of the same kind becomes a `block:` line or a check. When the lead is stuck after two tries and Antigravity is installed, it asks Antigravity one narrow question from an empty folder, with only the lines the question needs, and checks the answer before using it. The question goes to Google, so it never holds a whole repo, a secret, real people's data, a client's name or an internal document; it is passed from a file, never typed into the command line. Antigravity is also the second checker (the `second-check` skill): before the founder sees a changed screen it looks at the phone and the laptop picture, and before a push it reads the changed code. The lead tests every point it raises, fixes the true ones and says what it dropped. This sends pictures (fake seed data only) and the changed code to Google; a laptop without Antigravity skips the second check and says so.
+The company learns her way. Every message of the founder carries one line: a mistake corrected a second time becomes a check in the project (pstack's `correct` skill: structure first, then types, lint or a test, a written rule last), and a correction of a screen's look goes into that project's `docs/DESIGN.md`. A lesson that holds across projects can carry a rule line under it: `when: run <pattern>` or `when: edit <pattern>` shows the lesson at the moment a matching command runs or a matching file changes, once per session; `block:` in place of `when:` refuses, every time. When the lead is stuck after two tries and Antigravity is installed, it asks Antigravity one narrow question from an empty folder, with only the lines the question needs, and checks the answer before using it. The question goes to Google, so it never holds a whole repo, a secret, real people's data, a client's name or an internal document; it is passed from a file, never typed into the command line. Antigravity is also the second checker (the `second-check` skill): before the founder sees a changed screen it looks at the phone and the laptop picture; it reads changed code only on the founder's word. The lead tests every point it raises, fixes the true ones and says what it dropped. This sends pictures (fake seed data only) to Google; a laptop without Antigravity skips the second check and says so.
 
 ## What is in here
 
 | Path | What |
 |---|---|
 | `claude/CLAUDE.md` | The handbook every session reads first |
-| `claude/rules/` | Always-on rules: security, testing and the skill map. Every file here loads into every session, so nothing else goes in |
-| `claude/agents/` | 13 staff agents |
+| `claude/rules/` | Always-on rules: security, testing, the skill map, and `pstack-models.md` (the model and effort per pstack role, written by her `/pstack:setup-pstack`). Every file here loads into every session, so nothing else goes in |
+| `claude/agents/` | 6 staff agents: security-reviewer, security-researcher, ux-reviewer, devops-engineer, site-monitor, github-secretary |
 | `claude/hooks/` | The guards: `guard.mjs` is what Claude Code runs; the rules are in the files beside it |
-| `claude/skills/` | 12 company skills: design (the look of every screen; a guard makes a session read it), new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed), second-check (Antigravity checks screens and changed code, the lead checks its answer), engineering (how code is shaped, changed and measured: Lauren Tan's 24 principles and her way per kind of work lead here), project-proof (a project gets a scripted way to prove its features with a feature map, a mistake made twice becomes a check in the project, a bug is reproduced before it is fixed) |
+| `claude/skills/` | 11 company skills: go (the founder types `/go` and says it in rough words, in any language; it becomes a clear pstack order and runs), design (the look of every screen; a guard makes a session read it), new-project, brief-to-spec, backend-standards, frontend-standards, security-checklist, scale-standards (read only when a product needs that scale), product-sense (business thinking for a new product or large feature), lessons (what was learned across all projects; the repo holds the kit's lessons in `kit.md`, your own notes are never committed), second-check (Antigravity looks at changed screens and answers one narrow question when the lead is stuck; the lead checks its answer). How code is written, proven and corrected is pstack's, not a skill of the kit |
 | `claude/templates/` | 6 project templates (one is `DESIGN.md`: a product's look and the founder's corrections of it), and the layout check a project copies in: it measures a screen at phone and laptop width and frames what is out of line |
 | `claude/git-hooks/` | 2 git hooks: commit-msg, pre-commit |
 | `plugins.txt` | Every plugin, and whether it is on or off |
@@ -78,7 +77,7 @@ The company learns without being asked twice. Every message of the founder carri
 
 - Claude Code with a paid Claude plan or an API key.
 - Windows or Mac.
-- The models the company names. The lead runs on opus. Each staff agent names its own model in the `model:` line of its file in `claude/agents/`: most review on opus and build on sonnet, the architect uses fable and the site monitor haiku. If your plan lacks one, change that line.
+- The models the company names. The lead runs on opus. Each staff agent names its own model in the `model:` line of its file in `claude/agents/`: the reviewers run on opus, the release and git staff on sonnet and the site monitor on haiku. If your plan lacks one, change that line. pstack's own roles take their model from `claude/rules/pstack-models.md` (budget `small`: opus at medium or low effort, and one fable seat at low effort in her two review panels); change it by typing `/pstack:setup-pstack`.
 
 The installer changes your machine. Read `install-windows.bat` or `install-mac.command` before you run it. What it does:
 
@@ -130,7 +129,7 @@ flowchart TD
 
 ## Plugins
 
-There is 1 core plugin, always on (caveman), and 17 plugins that are off until a task needs them; one more marketplace is added for on-demand installs. One of them is pstack, Lauren Tan's engineering skills from Cursor's plugin repo. On engineering her way leads, as she wrote it: the lead sizes the order first (a small one it does alone, by her steps; a larger one follows her playbook with her sub-agents), and `pstack-read.json` lists the 70 pstack files that are followed (her notes for Claude Code, her main file, her 24 principles, 14 playbooks, 24 skills with 5 files they point to, and one agent file). The kit keeps the harness on top: a security check is never cut, a test is never deleted, what only the founder decides waits, three failed tries stop the work, and the look of a screen is the design skill's. Nothing leaves the laptop on her file's word, and her sub-agents are sent to the harness in the first line of their brief. 22 of her files and her bundled scripts are never followed, among them her setup, her rules for workers (they forbid any check above a worker) and the files that force-push, merge, delete worktrees or download tools on their own. Her file for opening a pull request is followed, inside the handbook's rule: on the founder's own private repo only, never merged by a playbook. `pstack-read.json` holds the fingerprint of every pstack file the kit follows; `node check.mjs` warns when one is not the text the kit read, and that file is then not followed.
+There are 2 core plugins, always on (caveman and pstack), and 16 plugins that are off until a task needs them; one more marketplace is added for on-demand installs. pstack is Lauren Tan's engineering skills from Cursor's plugin repo (MIT): 60 skills and two agents, no hooks and no servers. It is the main way of working here and is used as she wrote it, with all its files, her sub-agents, her review panels and her own setup command. The kit no longer picks which of her files may be followed, and it keeps no fingerprint list of them: `bash update.sh` updates pstack like every other plugin, so its text can change without anyone here reading it first. Three things of the kit still hold inside her skills: the security rules, the list of what only the founder decides (so a message to a real person, a deploy or a push to a public repo waits for a yes), and a stop after three failed tries at one problem. `node check.mjs` fails when her main file or her notes for Claude Code are missing, or when the models file is not in the shape her setup writes.
 
 A plugin that is `on` in `plugins.txt` loads into every session, so the core
 is kept small: with five plugins on, a new session loaded about 76,000 tokens

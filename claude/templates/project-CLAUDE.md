@@ -23,7 +23,7 @@ README and .github/workflows/ci.yml must then say the same.
 The lead reads these before building and hands the paths to any worker. Add a row when the work needs a skill that is not here.
 | Kind of work | Skill | File | Used by |
 |---|---|---|---|
-| <UI look and feel> | <design> | <~/.claude/skills/design/SKILL.md> | <frontend-dev, ux-reviewer> |
+| <UI look and feel> | <design> | <~/.claude/skills/design/SKILL.md> | <the lead, ux-reviewer> |
 
 ## Key docs
 docs/SPEC.md · docs/STATUS.md (both in git: they are the project's memory).
@@ -32,5 +32,4 @@ correction of it the founder gave. Read it before any change to a screen.
 docs/HISTORY.md (in git): older rounds moved out of docs/STATUS.md, unchanged.
 Read it only when a task needs it, never at the start. What is still open
 stays in docs/STATUS.md.
-Only when the project has them: docs/ARCHITECTURE.md · docs/API.md ·
-docs/PLAN.md · docs/RELEASE.md
+Only when the project has it: docs/RELEASE.md
