@@ -24,7 +24,7 @@ reports and outputs; scale; integrations; hosting; look and theme.
 Do not ask the founder to choose. Record every choice in section 9.
 Only a choice that leads to two different products goes to the founder, as
 one line in the plan with your pick first. The look of a new product is the
-one pick the founder makes, from rough pictures (handbook, step 2).
+one pick the founder makes, from rough pictures (design skill).
 Size the spec by the scope: a small tool or script gets one page.
 
 ## Step 3: Write docs/SPEC.md
@@ -43,7 +43,7 @@ Size the spec by the scope: a small tool or script gets one page.
 Write `none` in a section that does not apply; never drop section 7.
 
 ## Step 4: Show the plan
-Show the handbook's step 2 plan, at most 15 lines: what will be built (the
+Show one plan for the product, at most 15 lines: what will be built (the
 founder's points and the ones you added), the look, data and security, what
 is left out, and the skills this project will use (from
 `~/.claude/rules/skill-map.md`, each file found with Glob, a design skill if

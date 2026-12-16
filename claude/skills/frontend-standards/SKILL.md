@@ -2,7 +2,7 @@
 name: frontend-standards
 description: Frontend logic, quality, accessibility and performance standards. Use when building or reviewing screens.
 ---
-How code is shaped comes first: the engineering skill. Where a line below
+How code is shaped comes first: pstack. Where a line below
 differs from it on code shape, it wins. Except every line on validation,
 permissions, error handling and accessibility: those stay. The look stays
 the design skill's.

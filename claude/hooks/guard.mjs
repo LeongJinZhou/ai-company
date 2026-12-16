@@ -7,7 +7,7 @@
 //   D  a session that changed code cannot finish before it ran something after the last change
 //      (C and D also hold for a sub-agent: at its SubagentStop, or at its hand-back in the desktop app)
 //   lessons with a "when:" or "block:" line show up, or refuse, at the moment they matter
-//   every message of the founder carries one line: a correction is written down first
+//   every message of the founder carries one line: a mistake corrected twice becomes a check
 // This file only runs; the decisions are in decide.mjs.
 import { homedir } from 'node:os';
 import { join } from 'node:path';

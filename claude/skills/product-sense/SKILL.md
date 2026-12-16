@@ -23,7 +23,7 @@ two web searches at most. Write only what you checked, or "not checked".
 7. Risk: the one or two things most likely to make it fail (nobody needs it,
    a platform rule, data it cannot get).
 
-In the plan (handbook step 2) this becomes two lines:
+In the plan (brief-to-spec, step 4) this becomes two lines:
 - "Worth building because": the user, the problem, why they would choose it.
 - "My advice": only when you would build less, build something different, or
   not build it. One or two plain sentences with the reason. Then build your
