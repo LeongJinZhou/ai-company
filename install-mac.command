@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")"
 command -v brew >/dev/null || /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 # bun: the claude-mem plugin needs it for its memory worker.
-brew install node git gh gitleaks semgrep osv-scanner oven-sh/bun/bun
+# uv: installs the programs that some skills of skills.txt come with.
+brew install node git gh gitleaks semgrep osv-scanner oven-sh/bun/bun uv
 command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash
 npm install -g ccusage
 mkdir -p ~/.claude

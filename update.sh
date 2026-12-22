@@ -75,9 +75,33 @@ rows "$KIT/refs.txt" | while read -r repo; do
   sync_repo "$repo" "$DEST/vendor/${repo#*/}"
 done
 
+# A skill that comes with its own program (skills.txt: `program`, a release tag
+# and the sha256 of that release's file). The file is downloaded from that one
+# release of its GitHub repo, never by bare name: on PyPI the same name can be
+# another project. uv installs it only when its sha256 is the one in skills.txt
+# (uv itself does not check one). The program then puts its skill into
+# ~/.claude/skills. The program's own `update` is never run here: it would move
+# this laptop to a release nobody here has checked.
+sync_program() { # <repo> <name> <tag> <sha256>
+  if command -v "$2" >/dev/null && [ -e "$DEST/skills/$2/SKILL.md" ] && "$2" version 2>/dev/null | grep -q "\"version\": *\"${3#v}\""; then return; fi
+  command -v uv >/dev/null || { echo "WARN: uv is missing, so $2 was not installed; run the installer again" >&2; return; }
+  local dir; dir="$(mktemp -d)"
+  if curl -fsSL -o "$dir/$2.zip" "https://github.com/$1/releases/download/$3/$2.zip" </dev/null \
+    && [ "$(node -e 'process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$dir/$2.zip")" = "$4" ] \
+    && uv tool install -q --force "$dir/$2.zip" </dev/null; then
+    uv tool update-shell </dev/null >/dev/null 2>&1
+    "$2" setup </dev/null >/dev/null 2>&1 || echo "WARN: $2 setup did not finish" >&2
+  else
+    echo "WARN: $1 $3 not installed: the download failed, or its file is not the one that was checked" >&2
+  fi
+  rm -rf "$dir"
+}
+
 echo "== GitHub skills -> $DEST/skills"
-rows "$KIT/skills.txt" | while read -r repo name; do
-  sync_repo "$repo" "$DEST/skills/$name"
+# A program that uv installs must be found in this run too, not only in a new terminal.
+command -v uv >/dev/null && PATH="$(uv tool dir --bin 2>/dev/null):$PATH"
+rows "$KIT/skills.txt" | while read -r repo name how tag sha; do
+  if [ "$how" = program ]; then sync_program "$repo" "$name" "$tag" "$sha"; else sync_repo "$repo" "$DEST/skills/$name"; fi
 done
 
 echo "== Check"

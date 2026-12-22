@@ -12,7 +12,7 @@ const kit = dirname(fileURLToPath(import.meta.url));
 const dest = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 
 // The programs the handbook's checks call. Both installers install every one.
-export const tools = ['gh', 'gitleaks', 'semgrep', 'osv-scanner', 'bun', 'ccusage'];
+export const tools = ['gh', 'gitleaks', 'semgrep', 'osv-scanner', 'bun', 'ccusage', 'uv'];
 
 // True when a command runs on this machine. It runs from the kit folder, never from the
 // folder the user stands in (on Windows that folder is searched for programs first), and
@@ -91,6 +91,14 @@ export function lessonsProblems(folder) {
   if (!text.includes('`kit.md` beside this file')) out.push('lessons: your own lessons file does not point to kit.md; run bash update.sh');
   return out;
 }
+
+// One problem line for each skill of skills.txt that is not in place. A row with the third
+// word `program` also needs its own command-line program, which answers `<name> version`.
+export const skillProblems = (list, hasSkill, works) =>
+  list.flatMap(([repo, name, how]) => [
+    ...(hasSkill(name) ? [] : [`${repo}: skill ${name} missing; run bash update.sh`]),
+    ...(how === 'program' && !works(`${name} version`) ? [`${name}: its program does not run; run bash update.sh, then open a new terminal`] : []),
+  ]);
 
 // One problem line for each tool that does not run.
 export const toolProblems = (names, works) =>
@@ -172,9 +180,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [repo] of rows('refs.txt')) {
     if (!existsSync(join(dest, 'vendor', repo.split('/')[1], '.git'))) bad.push(`${repo}: reference repo missing`);
   }
-  for (const [repo, name] of rows('skills.txt')) {
-    if (!existsSync(join(dest, 'skills', name, 'SKILL.md'))) bad.push(`${repo}: skill ${name} missing`);
-  }
+  bad.push(...skillProblems(rows('skills.txt'), (name) => existsSync(join(dest, 'skills', name, 'SKILL.md')), runs));
   bad.push(...lessonsProblems(join(dest, 'skills', 'lessons')));
   bad.push(...linkProblems(join(kit, 'claude'), dest));
   const handbook = join(dest, 'CLAUDE.md');

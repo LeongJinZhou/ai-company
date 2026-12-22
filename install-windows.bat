@@ -9,6 +9,8 @@ winget install -e --id Python.Python.3.12
 winget install -e --id Google.OSVScanner
 REM bun: the claude-mem plugin needs it for its memory worker.
 winget install -e --id Oven-sh.Bun --source winget
+REM uv: installs the programs that some skills of skills.txt come with.
+winget install -e --id astral-sh.uv
 powershell -Command "if (-not (Get-Command claude -ErrorAction SilentlyContinue)) { irm https://claude.ai/install.ps1 | iex }"
 call npm install -g ccusage
 pip install semgrep
