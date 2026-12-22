@@ -2,3 +2,10 @@
 # Shallow-cloned into ~/.claude/skills/<name> and pulled on every update run.
 # That folder is a link into claude/skills here, so each name is in .gitignore.
 Charonyuu/whatsmyagentdoing  myoffice
+#
+# A third word `program`: the skill comes with its own command-line program of the
+# same name. Then follow the release tag and the sha256 of that release's file
+# `<name>.zip`. uv installs exactly that file, and the program puts its skill in
+# place (`<name> setup`). To move to a newer release: read what changed, then put
+# the new tag and the new sha256 here. The program's own `update` is not used.
+Panniantong/Agent-Reach      agent-reach  program  v1.6.2  f68440550018764d935317437e404c091fa54db789d5b87c0ea80968393edd92
