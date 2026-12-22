@@ -48,10 +48,10 @@ test('skills.txt is well formed', () => {
     assert.match(row[0], /^[\w.-]+\/[\w.-]+$/);
     assert.match(row[1], /^[\w-]+$/);
     // Each skill lands in claude/skills through the link, and must never be committed. Asked of real git.
-    // A cloned skill is a folder; a program puts a link there, which git sees as one file, so its bare name is asked too.
-    for (const path of [`claude/skills/${row[1]}/SKILL.md`, ...(row[2] === 'program' ? [`claude/skills/${row[1]}`] : [])]) {
-      assert.doesNotThrow(() => execFileSync('git', ['-C', here('.'), 'check-ignore', '-q', '--no-index', path], { stdio: 'ignore' }), `${path} is not in .gitignore`);
-    }
+    // A cloned skill is a folder: a file in it is asked, which also works where the folder is absent (CI).
+    // A program puts a link there, which git sees as one file: its bare name is asked.
+    const path = row[2] === 'program' ? `claude/skills/${row[1]}` : `claude/skills/${row[1]}/SKILL.md`;
+    assert.doesNotThrow(() => execFileSync('git', ['-C', here('.'), 'check-ignore', '-q', '--no-index', path], { stdio: 'ignore' }), `${path} is not in .gitignore`);
   }
 });
 
